@@ -1,0 +1,31 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+use Rattle.a.crate.needs as needs
+from Rattle.a.contracts use pause-future-Hidden
+from std.Logic use inl, inr
+from std.Path use refl
+
+pub best {𝓁} : (generics : _) → needs.best-needs {𝓁} generics
+best _ = record {
+  score-ends = λ _ both. both.0;
+  score-allowed = λ _. inl;
+  score-2-ends = λ _ both. both.1;
+  score-2-allowed = λ _. inr;
+  returns = λ known. grind_qf;
+}
+
+pub max {𝓁} : needs.max-needs {𝓁}
+max = record { returns = λ known. elim known.if-x-y.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ] }
+
+pub impl-Tally-new {𝓁} : needs.impl-Tally-new-needs {𝓁}
+impl-Tally-new = record { returns = λ _. refl }
+
+pub impl-Tally-count {𝓁} : needs.impl-Tally-count-needs {𝓁}
+impl-Tally-count = record { returns = λ known. grind_qf }
+
+pub ready {𝓁} : ⦃hidden : pause-future-Hidden {𝓁}⦄ → needs.ready-needs {𝓁}
+ready = record { returns = λ _. record { lower = refl } }

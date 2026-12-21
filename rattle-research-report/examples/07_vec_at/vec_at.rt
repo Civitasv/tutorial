@@ -1,0 +1,10 @@
+// 来源：根 README.md Overview / rattle/tests/programs/vec/vec/src/lib.rt（片段）
+// 展示：requires 让调用者证明下标越界；函数体中的 unsafe 指针操作也被验证；
+// 运行时没有边界检查。
+#[total]
+pub fn at(&self, index: usize) -> &T
+    requires { index < length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{
+    unsafe { &*self.buffer.as_ptr().add(index) }
+}

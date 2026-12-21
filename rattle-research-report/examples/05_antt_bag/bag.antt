@@ -1,0 +1,23 @@
+-- 来源：antt/README.md Example（AnTT 示例；用于展示 HIT 与路径构造）
+from std.Nat use add_left_comm, zero, ℕ, ◌+◌
+from std.Path use refl, ◌≡◌
+
+infixr 5 ◌∷◌
+data Bag : Type 0 where
+  [] : Bag
+  ◌∷◌ : ℕ → Bag → Bag
+  -- A path constructor establishing that `Bag` is unordered
+  swap : (x y : ℕ) (xs : Bag) → x ∷ y ∷ xs ≡ y ∷ x ∷ xs
+
+sum : Bag → ℕ
+sum [] = zero
+sum (x ∷ xs) = x + sum xs
+-- Goal               : sum (x ∷ y ∷ xs) ≡ sum (y ∷ x ∷ xs)
+-- Goal (normal form) : x + (y + sum xs) ≡ y + (x + sum xs)
+-- add_left_comm      : (n m k : ℕ) → n + (m + k) ≡ m + (n + k)
+sum (swap x y xs i) = add_left_comm x y (sum xs) i
+
+total : sum (7 ∷ 8 ∷ 9 ∷ []) ≡ 24
+-- `sum` is opaque to the normalizer unless we ask to unfold it
+unfolding sum
+total = refl

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rattle 调研报告 · 一页速览</title>
+<style>
+  :root { --ink:#1d2433; --muted:#667085; --line:#e5e9f0; --soft:#f6f8fb; --accent:#2f6feb; --good:#16803c; --warn:#b45309; --bad:#b42318; }
+  html, body { margin:0; padding:0; background:var(--background,#fff); color:var(--foreground,#171717); font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif); line-height:1.6; }
+  * { box-sizing:border-box; }
+  .wrap { max-width:none; }
+  .eyebrow { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted-foreground,#667085); font-weight:700; margin:0 0 6px; }
+  h1 { font-size:30px; line-height:1.25; margin:0 0 8px; letter-spacing:-.01em; }
+  h2 { font-size:18px; margin:28px 0 10px; display:flex; align-items:center; gap:8px; }
+  h2 .dot { width:8px; height:8px; border-radius:50%; background:var(--accent,#2f6feb); display:inline-block; }
+  p { margin:6px 0; }
+  .lede { font-size:15px; color:var(--muted-foreground,#475467); margin:0 0 10px; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+  .tag { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--border,#e5e9f0); background:var(--card,#fff); color:var(--muted-foreground,#475467); }
+  .tag.red { color:var(--destructive,#b42318); border-color:color-mix(in srgb, var(--destructive,#b42318) 35%, transparent); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin:16px 0 4px; }
+  .stat { background:var(--card,#fff); border:1px solid var(--border,#e5e9f0); border-radius:12px; padding:10px 12px; }
+  .stat b { display:block; font-size:17px; line-height:1.3; }
+  .stat span { font-size:12px; color:var(--muted-foreground,#667085); }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:12px; }
+  .card { background:var(--card,#fff); border:1px solid var(--border,#e5e9f0); border-radius:12px; padding:12px 14px; }
+  .card.soft { background:var(--muted,#f6f8fb); }
+  .card h3 { margin:0 0 6px; font-size:14.5px; }
+  .card p, .card li { font-size:13px; color:var(--muted-foreground,#475467); margin:4px 0; }
+  .card ul { padding-left:18px; margin:4px 0; }
+  .card strong { color:var(--foreground,#171717); }
+  code, pre { font-family:var(--font-mono,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace); }
+  code { font-size:12px; background:var(--muted,#f2f4f7); padding:1px 5px; border-radius:5px; }
+  pre { margin:8px 0 0; padding:10px 12px; border-radius:10px; background:var(--muted,#f6f8fb); border:1px solid var(--border,#e5e9f0); overflow-x:auto; font-size:12px; line-height:1.55; color:var(--foreground,#171717); }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 8px; border-bottom:1px solid var(--border,#e5e9f0); }
+  th { color:var(--muted-foreground,#667085); font-weight:600; font-size:12px; }
+  tr:last-child td { border-bottom:none; }
+  .pill { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; font-weight:600; white-space:nowrap; }
+  .pill.g { background:color-mix(in srgb, var(--good,#16803c) 12%, transparent); color:var(--good,#16803c); }
+  .pill.y { background:color-mix(in srgb, var(--warn,#b45309) 13%, transparent); color:var(--warn,#b45309); }
+  .pill.r { background:color-mix(in srgb, var(--bad,#b42318) 12%, transparent); color:var(--bad,#b42318); }
+  .timeline { list-style:none; margin:6px 0 0; padding:0; display:grid; gap:6px; }
+  .timeline li { display:grid; grid-template-columns:78px 1fr; gap:8px; font-size:12.5px; }
+  .timeline b { color:var(--accent,#2f6feb); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip { font-size:12px; padding:4px 9px; border-radius:8px; background:var(--muted,#f6f8fb); border:1px solid var(--border,#e5e9f0); color:var(--muted-foreground,#475467); }
+  .quote { border-left:3px solid var(--accent,#2f6feb); padding:2px 0 2px 10px; margin:8px 0; font-size:13px; color:var(--muted-foreground,#475467); }
+  .footer { margin-top:24px; padding-top:10px; border-top:1px solid var(--border,#e5e9f0); font-size:12px; color:var(--muted-foreground,#667085); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Rattle 调研报告 · 一页速览 · 2026-12-21</p>
+  <h1>Rust 的壳，契约的心，从规格到 x86 机器码的证明链</h1>
+  <p class="lede">Anthropic 开源项目 <code>anthropics/rattle</code>：类 Rust 系统语言 + 契约/线性类型 + 依赖类型证明助手 AnTT + RustBelt 系程序逻辑 + 自研验证后端 + 可执行 x86/Linux 模型 + 自举。它是一次高度集成的研究预览，不是生产语言。</p>
+  <div class="tags">
+    <span class="tag red">Research preview · 不维护 · 不接受贡献 · 未安全审计</span>
+    <span class="tag">Apache-2.0</span>
+    <span class="tag">2026-12-17 开源</span>
+    <span class="tag">仅 x86-64 Linux（musl）</span>
+    <span class="tag">目标：端到端验证到机器码</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>三件套</b><span>Rattle 语言 / AnTT 证明助手 / x86-model 机器模型</span></div>
+    <div class="stat"><b>4–6 小时</b><span>12 核 / 32 GiB 冷自举（官方）</span></div>
+    <div class="stat"><b>230,000+</b><span>Mathlib 定理翻译到 AnTT 检查（preliminary）</span></div>
+    <div class="stat"><b>90+45 分钟</b><span>全量测试（官方；本机尚未跑）</span></div>
+    <div class="stat"><b>Stage 1</b><span>本机 Docker 自举进行中（截至 23:42，Stage 1 后半段）</span></div>
+  </div>
+
+  <h2><span class="dot"></span>它是什么 / 不是什么</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>是什么</h3>
+      <ul>
+        <li><strong>新语言</strong>：Rust 风格语法/所有权/MIR/std，但默认<strong>线性类型</strong>、默认<strong>无运行时运算检查</strong>。</li>
+        <li><strong>契约即规格</strong>：<code>requires</code>/<code>ensures</code> 用 AnTT 写，不运行；构建即证明检查。</li>
+        <li><strong>端到端</strong>：证明锚定 MIR，后端语义保持证明到 x86-64 Linux 可执行文件（含优化/内联汇编/弱内存/x86-TSO 模型）。</li>
+        <li><strong>为 agent 设计</strong>：仓库自带 AI skills；AnTT 可预测求解/空洞/并行缓存；展示 Mathlib/GRH 规模。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>不是什么（重要边界）</h3>
+      <ul>
+        <li><strong>不是 Rust 替代/分支</strong>，也不是兼容 Rust 生态的编译器；有 Rust 方言可渐进起步。</li>
+        <li><strong>不是"绝对安全"</strong>：规格可能错/弱/误导；资源耗尽/时序/侧信道/FFI 组合不在保证内。</li>
+        <li><strong>不是整条链都验证</strong>：源码→MIR 前端受信任且已知 bug；最终 <code>rattle</code> 二进制未验证；x86/Linux 模型匹配是测试非证明。</li>
+        <li><strong>不是生产工具</strong>：不维护/不接受贡献/未审计；无包管理/过程宏/完整调试信息。</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="dot"></span>六个核心设计点</h2>
+  <div class="grid2">
+    <div class="card"><h3>1. 契约 → 证明义务</h3><p>编译器把每个函数契约与 MIR 提升为 goal；证明就是填 <code>needs</code> 记录。调用者只看契约，不看函数体。</p></div>
+    <div class="card"><h3>2. 运算符无运行时检查</h3><p><code>+ - * / % &lt;&lt; &gt;&gt;</code>、索引、切片、<code>as</code>、浮点 NaN 都须证明；回绕/NaN 要显式逃生口（<code>wrapping_*</code>/<code>MaybeNan</code>）。</p></div>
+    <div class="card"><h3>3. 默认线性 + Drop/Copy</h3><p>线性值必须恰好消费一次；<code>Drop</code> 仿射可析构，<code>Copy</code> 可复制；泛型参数默认线性。</p></div>
+    <div class="card"><h3>4. 所有权/借用 + unsafe 也验证</h3><p>Polonius 路径敏感借用检查；<code>unsafe</code> 不是跳过，而是交给分离逻辑/手写证明；<code>impl Owns</code>/Allocator 票据排除 UAF。</p></div>
+    <div class="card"><h3>5. AnTT 小内核重查</h3><p>predicative Cartesian cubical + HIT + univalence；tactic 是项无 mutable goal；默认不透明 + 受控展开；声明级并行缓存；快/慢两套内核。</p></div>
+    <div class="card"><h3>6. 验证后端 + 自举</h3><p>CompCert 式 simulation、弱内存顺序推理、x86-TSO、链接/运行时/ABI 证明；Stage 0 Cargo→1 AnTT 迷你编译器→…→4/5 O3 逐字节一致。</p></div>
+  </div>
+
+  <h2><span class="dot"></span>代码长什么样</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>契约 + 证明（<code>max</code>）</h3>
+      <pre>#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{ if x &lt; y { y } else { x } }
+
+-- specs/Lib.antt
+abbrev pub larger : ℕ → ℕ → ℕ
+larger x y = cond (ltb x y) y x
+
+-- proofs/Lib.antt
+pub max {𝓁} : needs.max-needs {𝓁}
+max = record { returns = λ known.
+  elim known.if-x-y.branch
+    [ inl way ↦ grind_qf | inr way ↦ grind_qf ] }</pre>
+    </div>
+    <div class="card">
+      <h3>运算符义务 + 调用者证明（Vec::at）</h3>
+      <pre>#[total]
+pub fn at(&amp;self, index: usize) -&gt; &amp;T
+    requires { index &lt; length self.now }
+    ensures { specs.IsAt self.now index result.now }
+{
+    unsafe { &amp;*self.buffer.as_ptr().add(index) }
+}</pre>
+      <p><code>requires</code> 让每个调用者证下标在界内 → 运行时<strong>无边界检查</strong>；<code>unsafe</code> 也由分离逻辑证明。</p>
+    </div>
+  </div>
+
+  <h2><span class="dot"></span>为什么能提高准确性（分层看）</h2>
+  <table>
+    <thead><tr><th>层次</th><th>Rattle 机制</th><th>边界</th></tr></thead>
+    <tbody>
+      <tr><td>内存安全 / 无 UB</td><td>所有权/借用、线性、分离逻辑（含 unsafe）、Allocator 票据、Send/Sync 目标；无 FFI 已验证程序对任意输入/调度无 UB</td><td>MIR 层；FFI 只到 MIR；未证明构建无保证</td></tr>
+      <tr><td>无 panic / 终止</td><td><code>#[never_panics]</code>/<code>#[total]</code> + 循环 measure、递归 size、公平运行假设</td><td>资源耗尽仍可 abort；total 不做 IO；async 只证每次 poll 返回</td></tr>
+      <tr><td>功能正确</td><td><code>requires/ensures</code>、ghost 不变量+Model、trait laws、IO 契约、asm 契约；exprc/zlib/ray tracer 示例</td><td>规格可能错/弱/误导；库多数方法无功能契约；大函数撞步数上限</td></tr>
+      <tr><td>端到端机器码</td><td>MIR 形式语义 + 后端 refinement 证明 + x86/Linux 模型 + 验证内联汇编</td><td>前端 trusted；最终 <code>rattle</code> 二进制未验证；模型匹配测试非证明</td></tr>
+      <tr><td>并发/弱内存</td><td>Leveled Mutex 死锁自由（有限条件）、release/acquire、account/欠账、历史行</td><td>不证 SeqCst 顺序一致性；普通 Mutex/Condvar 丢唤醒可挂起；服务器/partial 不保证</td></tr>
+      <tr><td>时间/内存上界、侧信道</td><td>仅有限 effect limit / IO 契约</td><td>明确不声称；abort-freedom、liveness、constant-time 是 open questions</td></tr>
+    </tbody>
+  </table>
+  <div class="quote">核心一句：验证器保证"程序满足写下来的规格"，但不保证"规格表达了你的意图"；"立刻栈溢出"甚至满足任何契约。规格审核 + 可信基审计不可省。</div>
+
+  <h2><span class="dot"></span>设计灵感与历史：零件都有祖先，组合是新的</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>直接谱系（仓库 Acknowledgments / RELATED_WORK）</h3>
+      <div class="chips">
+        <span class="chip">Rust：语法/MIR/std/所有权/Polonius/Pin</span>
+        <span class="chip">Iris · RustBelt · Relaxed · RustHornBelt · RefinedRust · Nola</span>
+        <span class="chip">MiniRust · Miri · Interaction/Choice Trees · VIP</span>
+        <span class="chip">CompCert · Concurrent CompCert · Cho 2022 · x86-TSO</span>
+        <span class="chip">Agda · cooltt · redtt · Cubical Agda · Lean/Mathlib · HIT</span>
+        <span class="chip">Swift 泛型 · LLVM 优化 · Zig 数据导向 · Mimalloc</span>
+        <span class="chip">Intel/AMD 手册 · Stratified Synthesis</span>
+      </div>
+      <h3 style="margin-top:10px">最像的前辈</h3>
+      <p><strong>Verus / Creusot</strong>（Rust 内验证，但 SMT/只到 MIR/LLVM）；<strong>F*/Low*</strong>（依赖类型+低层，但提取到 C）；<strong>ATS</strong>（依赖/线性+C，无验证后端）；<strong>Dafny/SPARK/Why3</strong>（自动验证语言/Ada 子集）；<strong>CompCert/CakeML/seL4/CertiKOS/Bedrock2</strong>（端到端但特定领域/DSL）；<strong>Lean/Coq/Agda</strong>（证明助手非系统语言）。</p>
+    </div>
+    <div class="card">
+      <h3>为什么以前没有 / 为什么现在</h3>
+      <p><strong>以前难在：</strong>Rust 式所有权+弱内存逻辑到 2018–2025 才成熟；依赖类型规模/缓存/可预测求解不足；验证编译与可执行 x86 模型晚熟；缺少 AI 证明自动化；证明成本高/生态工具链缺；以往验证系统多特定领域或专用证明语言。</p>
+      <p><strong>2026 同时成熟：</strong>Rust 生态 + Iris/RustBelt/RefinedRust/Nola + AnTT 工程 + 可执行 x86/Linux 模型 + AI 证明代理（Mathlib 230k、GRH 1.4GB 检查）+ Anthropic 资源/愿景。</p>
+      <ul class="timeline">
+        <li><b>1969</b><span>Hoare 逻辑；后续 DbC（Eiffel）/ 分离逻辑（2001）</span></li>
+        <li><b>1980s–</b><span>Coq/Agda/Lean/Idris/ATS/F*/Dafny/SPARK/Why3 等依赖类型/契约验证</span></li>
+        <li><b>2015</b><span>Rust 1.0；Iris；MIR RFC</span></li>
+        <li><b>2018–25</b><span>RustBelt → Relaxed → RustHornBelt → RefinedRust → Nola</span></li>
+        <li><b>2026</b><span>Rattle + AnTT + x86-model 开源（research preview）</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2><span class="dot"></span>局限与风险（红黄绿灯）</h2>
+  <table>
+    <thead><tr><th>项</th><th>状态</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td>研究预览/治理</td><td><span class="pill r">红</span></td><td>不维护、不接受贡献、未安全审计、不得用于生产/验证不可信代码；逻辑/语法仍可能变。</td></tr>
+      <tr><td>前端与二进制可信</td><td><span class="pill r">红</span></td><td>源码→MIR 前端未证明、已知静默错编；最终 <code>rattle</code> 二进制未验证（链接 AnTT/musl）。</td></tr>
+      <tr><td>AnTT 成熟度</td><td><span class="pill r">红</span></td><td>3 个月大；两 kernel/elaborator 新；自述 591 wrong yes/31 错误陈述/8 open（截至 12-16）；缓存最弱；慢 kernel 证明未公开。</td></tr>
+      <tr><td>规格误导/资源/FFI</td><td><span class="pill r">红</span></td><td><code>Some LIMIT</code> 等陷阱无警告；资源耗尽可 abort（立刻栈溢出满足任何契约）；FFI 假公理毁全部；只到 MIR。</td></tr>
+      <tr><td>性能目标</td><td><span class="pill y">黄</span></td><td>10× debug / &lt;100ms 增量 / O3 对标 LLVM 是目标，无公开实测表；zlib 1.5×/ray tracer 0.9–1.0× 是官方 preliminary。</td></tr>
+      <tr><td>性能已验证的示例</td><td><span class="pill g">绿</span></td><td>exprc/zlib/ray tracer 有真实定理与初步性能；AVX-512 内联汇编/线程/BVH 都被证明（官方自述）。</td></tr>
+      <tr><td>仅 x86-64 Linux 生态</td><td><span class="pill y">黄</span></td><td>无包管理/过程宏/完整调试信息/官方 Rattle LSP；标准库契约不全；Windows 需 Docker/WSL 2 绕行。</td></tr>
+      <tr><td>本机实测</td><td><span class="pill y">黄</span></td><td>Docker 环境就绪；自举 Stage 1 进行中，尚未跑通测试；报告不声称完成。</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="dot"></span>视频 8 段结构（15–18 分钟）</h2>
+  <div class="card soft">
+    <div class="chips">
+      <span class="chip">0:00 钩子：exprc 定理与 -21</span>
+      <span class="chip">1:00 问题：测试/Fake tests/三件套</span>
+      <span class="chip">2:40 语法：线性/运算符义务/契约/AnTT</span>
+      <span class="chip">5:40 演示：证明通过→改错→验证器拒绝</span>
+      <span class="chip">8:40 大示例：exprc/zlib/ray tracer/Mathlib</span>
+      <span class="chip">11:10 历史：先驱/为什么以前没有/为什么现在</span>
+      <span class="chip">12:40 局限：红黄绿灯/可信基</span>
+      <span class="chip">14:40 结论：谁关注/谁别碰/如何试</span>
+    </div>
+    <p style="margin-top:8px">最有冲击力：<strong>验证器拒绝</strong> + <strong>.dev 增量 vs 完整 verdict</strong> + <strong>可执行文件真实输出</strong>。所有未复现数字标注"官方初步结果"；不伪造日志。</p>
+  </div>
+
+  <div class="footer">
+    <p><strong>配套文件：</strong><code>report/rattle-report-zh.md</code>（完整报告，含证据路径与附录）、<code>report/video-script-zh.md</code>（15–18 分钟逐段口播/分镜/检查表）、<code>report/examples/</code>（8 组真实代码示例与运行说明）。</p>
+    <p>本页与报告基于 <code>anthropics/rattle</code> main 快照（2026-12-17）与仓库文档；性能/规模数字多为作者自述/preliminary，未独立复现；本机自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（assemble/survey）。完整来源见报告附录 A。</p>
+  </div>
+</div>
+</body>
+</html>

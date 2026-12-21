@@ -1,0 +1,18 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The theorem.
+from RattleGenerated.Prelude use ThisTarget
+mod Compile {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.exprc.crate.needs {𝓁} as needs
+from Rattle.exprc.crate.proofs.Expr {𝓁} use back
+from std.Path use sym
+
+pub interpret-returns : needs.interpret-returns-goal
+interpret-returns it =
+    let value = back it.eval.result it.eval.range in
+    rw (it.push.ensures.value, it.to_string-text.ensures.value, it.cast_signed.ensures.value,
+      sym it.eval.ensures.value, value)
+
+pub compile-returns : needs.compile-returns-goal
+compile-returns it = it.link.ensures.value _ (rw it.deref.ensures.value it.evaluate.ensures.value)
