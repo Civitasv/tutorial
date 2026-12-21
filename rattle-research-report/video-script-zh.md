@@ -216,6 +216,8 @@ export RATTLE_STORE="$PWD/store"
 export RATTLE_PROVE_CACHE="$PWD/prove-cache"
 ```
 
+> 本次实测机器的目录布局：`~/.orca/bots/rattle/rattle-work/` 下有 `prefix/`（编译器与库 bundle）、`src/`（`punnerud/rattle-macos` 源码，工具在 `src/rattle/tools/`）、`store/`、`prove-cache/`、`bin-shim/`、`demo/proved/`（`next(41)`）与 `demo/reject/`（`next(42)`）；把下面命令里的 `rattle/tools/...` 换成 `src/rattle/tools/...`、项目路径换成 `demo/proved/app.crates` 等即可原样运行。
+
 示例项目（`src/` 来自仓库 `rattle/tools/arm64-port/M4.3/crates`）：
 
 ```rust
@@ -237,14 +239,14 @@ app   app/src/main.rt std mylib
    bash rattle/tools/rattle-mac/build.sh app.crates --prove -o next
    ./next; echo "exit $?"     # 输出 exit 42
    ```
-   实测输出要点：`rattle-mac: phase prove 27.4 s (... exit 0)`、`the verdict holds`、`built .../next in 28.1 s`。首次 `--prove` 需先证明 logic + std：实测 927.4 秒（约 15.5 分钟，10 线程），缓存 6.7 GB；缓存后约 27 秒。verdict 旁生成 `next.mir`（检查过的 MIR）与 `objects.tsv`。
+   实测输出要点：`rattle-mac: phase prove 27.4 s (... exit 0)`、`the verdict holds`、`built .../next in 28.1 s`（复跑：复用构建目录 `phase prove 27.4 s` / `built ... 28.1 s`；清空 `next.build` 重跑 `phase prove 46.0 s` / `built ... 46.7 s`）。首次 `--prove` 需先证明 logic + std：实测 927.4 秒（约 15.5 分钟，10 线程），缓存 6.7 GB；缓存后约 27–47 秒。verdict 旁生成 `next.mir`（检查过的 MIR）与 `objects.tsv`。
 
 2. **验证器拒绝（最有冲击力）**
    把 `main.rt` 中的 `next(41)` 改成 `next(42)`（违反 `requires { n < 42 }`），在副本里重新构建：
    ```sh
    bash rattle/tools/rattle-mac/build.sh app.crates --prove -o next
    ```
-   实测：`rattle-prove` 在 `app: theorem` 失败，报错
+   实测：`rattle-prove` 在 `app: theorem` 失败（清空构建目录后 `phase prove 34.0 s`、`build.sh` exit 5），报错
    ```
    error: change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
     --> .../app/proofs/Lib.antt:5:28
@@ -255,13 +257,22 @@ app   app/src/main.rt std mylib
    ```
    `build.sh` 退出码 **5**，**不生成**可执行文件。构建后记得还原源码。
 
-3. **Hello world（unproved，备选）**
+3. **proved hello + 系统调用 shim（可选，展示"proved std 的 write 走运行时 shim"）**
+   ```sh
+   bash rattle/tools/rattle-mac/build.sh rattle/tests/rattle-mac/prove-io.crates --prove -o hi
+   RATTLE_SHIM_LOG=2 ./hi
+   ```
+   实测构建 30.0 s，输出 `Hello, world!`，随后打印
+   `rattle-shim: write(0x1, 0x115c27e90, 0xe, 0x110728260, 0x1001, 0x1001) = 14`。
+   口播点：proved 的 `std` 用 `--feature std/linux-calls`，系统调用经运行时 shim 转发；未 proved 的构建直接调 libSystem，`RATTLE_SHIM_LOG=2` 不会有这行。
+
+4. **Hello world（unproved，备选）**
    ```sh
    bash rattle/tools/rattle-mac/build.sh hello.crates -o hello && ./hello   # Hello, world!
    ```
    约 2.3 秒；口播时强调这是 unproved 构建，没有 verdict。
 
-> 限制：仅 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proved `std` 用 `--feature std/linux-calls`，其系统调用由运行时 shim 转发（可用 `RATTLE_SHIM_LOG=2` 观察）。
+> 限制：仅 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proved `std` 用 `--feature std/linux-calls`，其系统调用由运行时 shim 转发。
 
 ### A. 若已有完成自举的编译器（推荐录制）
 

@@ -1197,7 +1197,7 @@ Rattle 的契约不是"更强的测试"或"运行时断言"，而是**对所有�
 - 经验/坑：**不要用 Windows 目录 bind mount 工作区**（Bazel 海量小文件 IO 会极慢）；用命名卷；自举需要数小时，**必须关闭插电自动睡眠**（我们曾把 `powercfg /change standby-timeout-ac 0` 设为 0，否则会像本次一样被中断 11 小时）；Docker Desktop 也可能随宿主会话重启而停止，容器进程会死，Cargo 增量产物还在卷里，重跑 `run_bootstrap.sh` 可续；资源贴近下限（26 GB + swap），测试前评估磁盘与内存；不要在自举/验证期间修改 `/workspace/rattle` 源码；完整测试建议放到容器内 tmux/后台并记录日志/退出码。
 - **截至本报告写作时**：Stage 1 进行中，未完成；没有本机跑出的 Rattle 程序输出/耗时数据。自举完成后，自动化会继续按 README 跑 `cat` 冒烟、`stack_test`、完整测试并汇报，届时再补实测附录。
 
-**Apple Silicon macOS 社区移植版实测（另机）**：不用 Docker，直接下载 release 资产并在本地 prefix 使用 `rattle/tools/rattle-mac/build.sh` 与 `rattle-prove`。已跑通：hello world（约 2.3 s）、契约程序 proved 构建（`next(41)` 通过、退出 42；首次证明含 logic+std 实测 927 s、缓存 6.7 GB，缓存后约 27 s）、拒绝演示（`next(42)` 被拒、`build.sh` exit 5、不生成可执行文件）。这是非官方社区移植，证明的是 MIR，不能替代官方自举/官方测试；细节与命令见附录 B.5。
+**Apple Silicon macOS 社区移植版实测（另机）**：不用 Docker，直接下载 release 资产并在本地 prefix 使用 `rattle/tools/rattle-mac/build.sh` 与 `rattle-prove`。已跑通：hello world（约 2.3 s）、契约程序 proved 构建（`next(41)` 通过、退出 42；首次证明含 logic+std 实测 927 s、缓存 6.7 GB，缓存后约 27–47 s）、拒绝演示（`next(42)` 被拒、`build.sh` exit 5、不生成可执行文件）、proved hello 的 `RATTLE_SHIM_LOG=2` 观察（`write` 系统调用经运行时 shim）。这是非官方社区移植，证明的是 MIR，不能替代官方自举/官方测试；细节与命令见附录 B.5。
 
 ### 6.6 常见误解 FAQ
 
@@ -1471,7 +1471,7 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | 社区预编译二进制（非官方）编译运行 hello/larger/fraction_arithmetic/bank/cat | 是（unproved；见 B.3）〔实测〕 |
 | 本机运行 exprc/zlib/ray tracer（官方构建） | **未跑** |
 | 自举过程中修改源码 | 无；遵循"不要在验证期间改文件" |
-| macOS 社区移植版 proved 构建（`mylib::next(41)`） | 是（社区移植；首次证明 927.4 s、缓存后 27.4 s；verdict holds；运行退出 42；见 B.5）〔实测-macOS〕 |
+| macOS 社区移植版 proved 构建（`mylib::next(41)`） | 是（社区移植；首次证明 927.4 s；缓存后 27.4 s / 清空构建目录重跑 46.0 s；verdict holds；运行退出 42；见 B.5）〔实测-macOS〕 |
 | macOS 社区移植版拒绝演示（`mylib::next(42)`） | 是（`grind_qf` 失败、`rattle-prove` exit 1、`build.sh` exit 5、不生成可执行文件；见 B.5）〔实测-macOS〕 |
 | macOS 社区移植版 proved 调用 Rust/C 的程序 | **未支持/未测**（该移植说明：aarch64-macos 暂不支持外来代码证明） |
 
@@ -1499,10 +1499,11 @@ fn main() -> u8 { mylib::next(41) }
 | 演示 | 命令 | 实测结果 |
 |---|---|---|
 | Hello world（unproved） | `build.sh hello.crates -o hello && ./hello` | 构建约 2.3 s，输出 `Hello, world!` |
-| 契约程序证明通过 | `build.sh app.crates --prove -o next` | `phase prove 27.4 s`，`rattle-prove exit 0`，`the verdict holds`，生成 `next.mir` 与 `objects.tsv`；`./next` 退出码 **42** |
-| 违反契约被拒绝 | 把 `next(41)` 改成 `next(42)` 后重新 `--prove` | `rattle-prove exit 1`：`grind_qf` 报 `main-next-requires` 目标失败；`build.sh` 退出码 **5**，**未生成**可执行文件 |
+| 契约程序证明通过 | `build.sh app.crates --prove -o next` | `phase prove 27.4 s`（复用构建目录）或 46.0 s（清空 `next.build` 重跑），`rattle-prove exit 0`，`the verdict holds`，生成 `next.mir` 与 `objects.tsv`；`./next` 退出码 **42** |
+| 违反契约被拒绝 | 把 `next(41)` 改成 `next(42)` 后重新 `--prove` | `rattle-prove exit 1`：`grind_qf` 报 `main-next-requires` 目标失败；`build.sh` 退出码 **5**，**未生成**可执行文件（清空构建目录重跑 `phase prove 34.0 s`） |
+| proved hello + shim 日志 | `build.sh rattle/tests/rattle-mac/prove-io.crates --prove -o hi` 后 `RATTLE_SHIM_LOG=2 ./hi` | 构建 30.0 s，输出 `Hello, world!`；shim 日志 `rattle-shim: write(0x1, 0x115c27e90, 0xe, 0x110728260, 0x1001, 0x1001) = 14` |
 
-**时间与缓存**：首次 `--prove` 需先证明 logic 与整个 `std` 标准库，实测 **927.4 秒（约 15.5 分钟，10 线程）**，证明缓存 6.7 GB；缓存之后同命令约 27–28 秒。拒绝演示的关键输出：
+**时间与缓存**：首次 `--prove` 需先证明 logic 与整个 `std` 标准库，实测 **927.4 秒（约 15.5 分钟，10 线程）**，证明缓存 6.7 GB；缓存之后同命令约 **27–47 秒**（复用上次构建目录 27.4 s，清空构建目录重跑 46.0 s；拒绝演示清空后重跑 34.0 s）。以上为重复执行确认过的结果（2026-12-22 00:15）。拒绝演示的关键输出：
 
 ```text
 error: change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
@@ -1516,7 +1517,7 @@ found 1 error
 rattle-prove: the theorem step of app failed (exit 1)
 ```
 
-**限制提醒**：该移植只支持 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proof 检查对象是 MIR，backend/linker/runtime 仍是 trusted；927 秒/27 秒是本机实测耗时，不是官方性能数据，也不代表官方自举已完成。
+**限制提醒**：该移植只支持 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proof 检查对象是 MIR，backend/linker/runtime 仍是 trusted；927 秒 / 27–47 秒是本机实测耗时，不是官方性能数据，也不代表官方自举已完成。
 
 ---
 
