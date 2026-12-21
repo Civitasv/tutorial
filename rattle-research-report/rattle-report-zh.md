@@ -35,7 +35,7 @@
 - **"提高准确性"的机制是可靠的工程链条，而非魔法**：把运行时检查/潜在 UB 改成 **编译期全称量化的证明义务**；证明由**小内核逐项重查**；契约按函数组合；后端证明保持语义；公理、漏洞和可信基都显式列出。但它**仍然是"条件性正确"**：规格可能写错/写弱，前端未证明，模型匹配是测试而非证明，FFI 公理、资源耗尽、时序/侧信道等不在保证内。
 - **成熟度仍是早期研究原型**：自举需 4–6 小时（12 核/32 GiB），全量测试约 90+45 分钟，文档明确列出大量已知 bug、漏洞与未支持项。**适合研究、教学、高保障原型与 AI 辅助证明研究；不适合生产、长期维护、多平台/生态依赖或安全认证。**
 
-**本报告写作时的本机实测状态（诚实声明）**：我们在 Windows 11 + Docker Desktop 中搭建了 `rattle-env` 镜像与 `rattle-dev` 容器，使用命名卷持久化源码与 Bazel 缓存。自举曾因宿主机睡眠中断 11 小时，恢复后于 2026-12-21 21:42（北京时间）重新启动，截至 21:50 正在 **Stage 1**（AnTT 运行参考前端+验证后端的小编译器，日志显示 `names: core`），**尚未完成**。因此本报告中的代码与结果均来自仓库文档/源码和仓库自带测试；本机官方构建的端到端测试由自动化在自举完成后继续。另外，在一台 Apple Silicon Mac（Apple M2 Pro，macOS 26.6.2）上用社区移植版 `punnerud/rattle-macos` 已实测跑通完整 proved 构建与拒绝演示：`mylib::next(41)` 的契约证明通过、可执行文件退出码 42；把调用改成 `next(42)` 后被 AnTT 证明拒绝（`grind_qf` 目标失败），构建退出码 5 且不生成可执行文件，详见附录 B.5。该移植为社区维护、非 Anthropic 官方产物，证明检查的是 MIR，ARM64 后端/链接器/运行时仍为 trusted。详见[附录 B](#附录-b本机实测记录与时间线)。
+**本机实测状态（截至 2026-12-22 02:32）**：我们在 Windows 11 + Docker Desktop 中搭建了 `rattle-env` 镜像与 `rattle-dev` 容器，使用命名卷持久化源码与 Bazel 缓存。自举曾因宿主机睡眠中断 11 小时，又因容器重建丢失 musl target 在 Stage 2 失败一次；修复后于 **2026-12-22 00:44 成功完成**（`EXIT 0`，Stage 4/5 逐字节一致，`build/rattle` 107 MB）。README 冒烟 `cat`（输出 `hello`）与 `stack_test`（PASSED）通过；`bazel test //compiler:proved //compiler:verdicts` 307 tests pass；`bazel test --define checked=off //...` 首轮 4091/4092 通过，唯一 `//tests/runner:check_test` 在并行负载下信号测试超时、单独重跑 14.8s PASSED。详见[附录 B](#附录-b本机实测记录与时间线)。另外，在一台 Apple Silicon Mac（Apple M2 Pro，macOS 26.6.2）上用社区移植版 `punnerud/rattle-macos` 已实测跑通完整 proved 构建与拒绝演示：`mylib::next(41)` 的契约证明通过、可执行文件退出码 42；把调用改成 `next(42)` 后被 AnTT 证明拒绝（`grind_qf` 目标失败），构建退出码 5 且不生成可执行文件，详见附录 B.5。该移植为社区维护、非 Anthropic 官方产物，证明检查的是 MIR，ARM64 后端/链接器/运行时仍为 trusted。
 
 ---
 
@@ -419,7 +419,7 @@ rattle_binary(
 
 ### 2.8 由浅入深的真实代码示例
 
-以下示例均来自仓库真实测试/示例或官方文档，完整文件已整理到 `examples/`（见[附录 C](#附录-c配套示例与视频讲稿)）。**本机尚未完成自举，以下"预期结果"来自仓库 README、`expected.txt` 或注释，本机未实测。**
+以下示例均来自仓库真实测试/示例或官方文档，完整文件已整理到 `examples/`（见[附录 C](#附录-c配套示例与视频讲稿)）。**本机已完成官方自举与冒烟测试，完整测试结果见附录 B；下列示例中 `fraction_arithmetic` 的期望输出来自 `expected.txt`，官方构建下逐项演示仍需按 `examples/README.md` 运行并以实际输出为准。**
 
 #### 示例 1：普通 Rust 风格程序，无契约也通过安全验证（Rust 方言）
 
@@ -1086,7 +1086,7 @@ Rattle 的契约不是"更强的测试"或"运行时断言"，而是**对所有�
 | **公认 PL/形式化方法史实** | §5.2 年代、思想、代表成就与常见局限（部分年份近似；以论文/项目页为准） |
 | **公开媒体信息（非一手）** | 发布日期、作者与背景、star 数、HN 讨论；技术细节不采用媒体说法 |
 | **本报告判断** | "没有完全相同的公开组合"、最接近者排序、为什么以前没有/为什么现在、TRL 3–4 级、视频/报告建议；这些是检索与比较后的分析，不是仓库官方结论 |
-| **未能核实/未纳入** | 未找到 Anthropic 官方长文/新闻稿；未找到独立第三方技术审计或基准复现；未复测官方性能数字；部分论文精确 DOI/会议年份未逐一核对；GRH 证明未经同行评审；慢内核 Lean 证明未公开；本机自举截至写作时尚未完成 |
+| **未能核实/未纳入** | 未找到 Anthropic 官方长文/新闻稿；未找到独立第三方技术审计或基准复现；未复测官方性能数字；部分论文精确 DOI/会议年份未逐一核对；GRH 证明未经同行评审；慢内核 Lean 证明未公开；本机自举于 2026-12-22 00:44 已完成（附录 B） |
 
 ---
 
@@ -1364,7 +1364,7 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | Mathlib >230k 定理翻译检查、GRH 1.4 GB 项已检查 | GRH 证明未同行评审；Mathlib 检查约 6 分钟/16 核是 preliminary；翻译而非直接使用 Mathlib | "Rattle 证明了黎曼猜想/已通过同行评审" |
 | 已验证构建对任意输入/调度无 UB（假设可信基正确） | 前端未证明、最终 `rattle` 二进制未验证、FFI 只到 MIR、模型匹配是测试非证明；资源耗尽/时序/侧信道不保证 | "证明过了就绝对安全/绝无 bug" |
 | 以前有很多先驱，但完整组合是新的 | "最像"判断是分析；未做穷尽检索 | "这是人类第一门可验证语言/以前没人想到" |
-| 本机 Windows Docker 自举进行中（Stage 1，截至 23:42） | 自举尚未完成；官方源码构建的示例未在本机跑通 | "我已经在 Docker 里跑通了官方 Rattle/测试全部通过"（除非真的完成） |
+| 本机 Windows Docker 官方自举已成功（00:44 EXIT 0；Stage 4/5 一致；冒烟通过；proved 307 pass） | 说"自举成功、冒烟通过、proved 测试通过"；`//...` 首轮 4091/4092，唯一失败项单独重跑通过 | "全套 4092 个测试一次全绿"（首轮有 1 个超时后单跑通过） |
 | macOS 社区移植版已跑通 `proved` 构建与拒绝演示（见附录 B.5） | 社区移植、非官方；proof 检查 MIR，ARM64 后端/链接器/运行时 trusted；不能当成官方自举/官方测试结果 | "官方 macOS 版本/官方完整验证已通过" |
 
 ---
@@ -1444,7 +1444,17 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | 22:36 | 修复：改用 WMI 以脱离 Orca 进程树的方式启动 Docker Desktop；把 `rattle-dev` 重建为带 `/workspace/entrypoint.sh` 的容器（`--restart unless-stopped`，保留两个命名卷），入口脚本在 `bootstrap.exit` 不存在时自动重跑自举（旧日志备份为 `bootstrap.prev.log`），运行完 `sleep infinity`。注意重建容器丢失了原可写层里通过 rustup 安装的 nightly-2026-08-15，入口脚本自动重新下载（约 1 分钟，代理正常），Stage 0 用 6.10s 完成 |
 | 22:38 | 自举重新进入 **Stage 1**（`generate.sh` 阶段）；此前 21:46–22:35 的 Stage 1 进度约 50 分钟因容器内进程被杀而需要重做（源码/卷未损坏） |
 | 23:42 | Stage 1 已越过 `syntax`/`names`/`MIR`，进入 `assemble.sh` 的 `survey` 阶段递归收集后端所需 item（日志 `survey: 4830 items`），容器内 `assemble.sh` + 多个 `antt` 在跑，CPU 约 170%，内存约 3.4 GiB / 25 GiB；其后还有 `Target`/`Compiled` 证明检查、piece 代码生成与链接；仍无 `bootstrap.exit` |
-| 截至本报告（23:42） | **仍在 Stage 1 的后半段**；完整自举（Stage 2–5）与 README 测试尚待完成；已有自动化每 15 分钟检查 `bootstrap.exit`，且容器现在会在重启后自动续跑；完成后会继续跑 `cat` 冒烟、`stack_test`、完整测试并另行汇报 |
+| 00:01 左右 | Stage 1 完成并产出 `build/stage1/bootstrap`（110 MB）；随后进入 Stage 2 |
+| 00:13:57 | **Stage 2 失败，exit 101**：`build_image` 步骤编译 musl Rust 镜像时报 `can't find crate for std` / `x86_64-unknown-linux-musl target may not be installed`。原因：22:36 重建容器时丢失了原可写层的 rustup 工具链，重下只装了 host target，没装 musl target；Stage 0/1 靠缓存未暴露 |
+| 00:17 | 自动化触发；已确认并修复：`rustup target add x86_64-unknown-linux-musl`（确认 `libstd` 存在）；把 Stage 1 编译器另存到 `/workspace/stage1-bootstrap-given`；更新入口脚本为 `./bootstrap.sh /workspace/stage1-bootstrap-given`（用给定编译器快速重建 Stage 1–5）；删除旧自动化、新建每 15 分钟检查 `bootstrap.exit` 的自动化 |
+| 00:18 | 重新启动 `bootstrap.sh /workspace/stage1-bootstrap-given`；Stage 0 重编 AnTT 后进入 Stage 1–5 |
+| **00:44:23** | **自举成功！`EXIT 0`**；日志显示 `Stages 4 and 5 are equal. The compiler is build/rattle`；`build/rattle` 107 MB，SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0` |
+| 00:48–00:53 | 冒烟测试通过：`echo hello \| bazel run //tests/programs/cat` 首次构建 290.132s（含检查逻辑/标准库/证明），输出 `hello`，退出码 0；`bazel test //tests/runner/stack:stack_test` 5.5s，`PASSED`，退出码 0 |
+| 00:53 | 在容器内 tmux 会话 `tests` 后台启动完整测试：`bazel test --define checked=off //...` 与 `bazel test //compiler:proved //compiler:verdicts`；日志/退出码写入 `/workspace/tests-full.log|exit`、`/workspace/tests-proved.log|exit`，完成标记 `/workspace/tests-all.exit`；已设置每 15 分钟检查该标记的自动化（链接条目 1） |
+| 01:57:55 | 完整测试第 1 条 `bazel test --define checked=off //...` 结束（耗时 64m14s，退出码 3）：`Executed 4091 out of 4092 tests: 4091 tests pass and 1 fails locally`；唯一失败为 `//tests/runner:check_test`（291.9s）——其中 `aborts`/`aborts_on_another_thread`/`overflows_the_stack` 三个测试在全量并行负载下报 `timed out`（预期是 `panicked`/`ran out of room`） |
+| 02:21:50 | 完整测试第 2 条 `bazel test //compiler:proved //compiler:verdicts` 结束（耗时 23m55s，退出码 0）：`Executed 304 out of 307 tests: 307 tests pass.` |
+| 02:32 | 单独重跑失败项 `bazel test //tests/runner:check_test --test_output=all --cache_test_results=no`：**PASSED in 14.8s**，退出码 0，输出 `the test runner works`。判断：全量并行负载下 WSL 的 core-dump/信号测试偶发超时（该测试本身会触发 SIGILL/SIGTRAP 并使用 `timeout 60`），非产品失败；重跑通过 |
+| 截至本次更新（02:32） | **自举、冒烟、//compiler:proved //compiler:verdicts 全部通过；`//...` 首轮 4091/4092 通过，唯一失败项单独重跑通过**。完整测试日志保存在容器 `/workspace/tests-full.log|exit`、`/workspace/tests-proved.log|exit`、`/workspace/tests-all.exit`；本地副本在 `research/testlogs/` |
 
 ### B.3 社区预编译二进制的隔离测试（非官方，仅用于提前验证）
 
@@ -1465,17 +1475,18 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 |---|---|
 | Docker 镜像/容器/卷/源码/工具链可用 | 是〔实测〕 |
 | 自举 Stage 0（Cargo 构建 AnTT） | 是（3m38s）〔实测〕 |
-| 自举 Stage 1–5 | 进行中/未完成（截至 21:53 在 Stage 1） |
-| `echo hello \| bazel run //tests/programs/cat`、`bazel test //tests/runner/stack:stack_test` | **未跑**（需自举完成） |
-| 完整测试 `bazel test --define checked=off //...`、`bazel test //compiler:proved //compiler:verdicts` | **未跑**；官方预估 90+45 分钟、32 GiB/100 GB，本机资源偏紧，需评估 |
+| 自举 Stage 1–5 | **完成（EXIT 0，00:44:23；Stage 4/5 逐字节一致，`build/rattle` 107 MB，sha256 `f33002fb…47e0`）**〔实测〕 |
+| `echo hello \| bazel run //tests/programs/cat`、`bazel test //tests/runner/stack:stack_test` | **通过**：cat 首次 290.132s，输出 `hello`，rc=0；stack_test 5.5s PASSED，rc=0〔实测〕 |
+| `bazel test --define checked=off //...` | 首轮 **4091/4092 通过**（64m14s，退出码 3）；唯一失败 `//tests/runner:check_test` 因并行负载下 3 个信号测试超时，单独重跑 **PASSED in 14.8s**（退出码 0）〔实测〕 |
+| `bazel test //compiler:proved //compiler:verdicts` | **通过**（23m55s，退出码 0）：`307 tests pass`（304 executed + 3 cached）〔实测〕 |
 | 社区预编译二进制（非官方）编译运行 hello/larger/fraction_arithmetic/bank/cat | 是（unproved；见 B.3）〔实测〕 |
-| 本机运行 exprc/zlib/ray tracer（官方构建） | **未跑** |
+| 本机运行 exprc/zlib/ray tracer（官方构建） | **未跑**（官方自举产物已就绪，可后续演示） |
 | 自举过程中修改源码 | 无；遵循"不要在验证期间改文件" |
 | macOS 社区移植版 proved 构建（`mylib::next(41)`） | 是（社区移植；首次证明 927.4 s；缓存后 27.4 s / 清空构建目录重跑 46.0 s；verdict holds；运行退出 42；见 B.5）〔实测-macOS〕 |
 | macOS 社区移植版拒绝演示（`mylib::next(42)`） | 是（`grind_qf` 失败、`rattle-prove` exit 1、`build.sh` exit 5、不生成可执行文件；见 B.5）〔实测-macOS〕 |
 | macOS 社区移植版 proved 调用 Rust/C 的程序 | **未支持/未测**（该移植说明：aarch64-macos 暂不支持外来代码证明） |
 
-> 之后若自举完成，应在本文档 B.2 表下补充：`bootstrap.exit` 值、Stage 4/5 是否逐字节匹配、`build/rattle` 是否存在、测试日志/退出码与耗时；以及实际运行 `examples` 的验证结果。当前结论不变：**本报告没有声称本机已完成编译或测试。**
+> 自举、冒烟与测试已有真实结果（见上表）。报告正文其余部分的"本机尚未完成/在 Stage 1"表述指的是写作时（22:38/23:42）的状态，以本附录最新记录为准。
 
 ### B.5 macOS 社区移植版实测（Apple Silicon，2026-12-21 晚）〔实测-macOS〕
 
@@ -1535,4 +1546,4 @@ rattle-prove: the theorem step of app failed (exit 1)
 | `examples/07_vec_at/vec_at.rt` | `Vec::at` 契约片段 |
 | [`video-script-zh.md`](video-script-zh.md) | 15–18 分钟视频分镜/口播提示/代码演示清单/风险检查表 |
 
-> 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**官方源码自举未完成前，不要把这些官方示例说成"本机已跑通"**；完成后再把实际输出补进视频脚本。另：附录 B.5 的 macOS 社区移植版 proved 构建/拒绝演示已在另一台 Apple Silicon Mac 上实际跑通，可先用于录屏（须注明社区移植、证明对象为 MIR）。
+> 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**官方自举已完成**（00:44 EXIT 0，冒烟与测试结果见附录 B）；录制逐项示例时以 `examples/README.md` 的实际运行输出为准。附录 B.5 的 macOS 社区移植版 proved 构建/拒绝演示已在另一台 Apple Silicon Mac 上实际跑通（须注明社区移植、证明对象为 MIR）。

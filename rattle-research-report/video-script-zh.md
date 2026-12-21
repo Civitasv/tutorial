@@ -5,7 +5,7 @@
 > **制作原则**：
 > 1. 主线是"**Rust 的壳、契约的心、从规格到 x86 机器码的证明链**"，不是"Anthropic 出了个新语言要取代 Rust"。
 > 2. 所有性能数字（10× debug、<100ms 增量、LLVM O3 竞争、zlib 1.5×、ray tracer 0.9–1.0× Embree）都必须说"**官方目标 / 官方初步结果，未独立复现**"。
-> 3. **不要伪造运行画面**。本机 Windows Docker 自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（`assemble.sh` 的 `survey`，未完成；期间 Docker 被会话重启终止过一次，现已重建为自动续跑容器）。若录制时已完成，用真实输出替换 `[待实测]`；若未完成，除用仓库官方示例说明来源外，**已有一组在 Apple Silicon Mac 上实测跑通的社区移植版（`punnerud/rattle-macos`）proved 构建/拒绝演示可直接录屏**（见主报告附录 B.5 与本稿第三节 A0），但画面/口播须注明"社区移植版、非官方、证明检查 MIR、ARM64 后端/链接器/运行时 trusted"。
+> 3. **不要伪造运行画面**。本机 Windows Docker 官方自举已于 **2026-12-22 00:44 成功完成**（`EXIT 0`，Stage 4/5 逐字节一致，`build/rattle` 107 MB）；README 冒烟 `cat`、`stack_test` 通过；`bazel test //compiler:proved //compiler:verdicts` 307 tests pass；`bazel test --define checked=off //...` 首轮 4091/4092 通过，唯一 `//tests/runner:check_test` 并行超时后单独重跑 14.8s PASSED。用真实终端输出替换 `[待实测]`；`bazel run //tests/programs/separate/a` 等证明演示现在可以真实录制（仍需以录制时实际输出为准）。此外，**已有一组在 Apple Silicon Mac 上实测跑通的社区移植版（`punnerud/rattle-macos`）proved 构建/拒绝演示可直接录屏**（见主报告附录 B.5 与本稿第三节 A0），但画面/口播须注明"社区移植版、非官方、证明检查 MIR、ARM64 后端/链接器/运行时 trusted"。
 > 4. 最值得录的真实画面：**验证器拒绝**、`.dev` 增量 vs 完整构建、exprc/zlib 可执行文件实际输出。
 > 5. 项目是 research preview、不维护、不接受贡献、未安全审计、不得用于生产；视频里要明确讲。
 
@@ -104,7 +104,7 @@
 
 **画面提示**：终端分屏或录屏；成功时显示退出码 0 / 失败时显示 `error` 与 open goal；右侧小窗放"契约 ≠ 意图"提示。
 
-> **如果录制时本机 Windows Docker 自举未完成**：可以先用已实测的 macOS 社区移植版录屏（见下方 A0 与主报告附录 B.5）：`mylib::next(41)` proved 构建通过并运行退出 42；把调用改成 `next(42)` 后证明失败（`grind_qf` 点名 `main-next-requires`）、`build.sh` exit 5、不生成可执行文件。口播必须说明这是社区移植版、非 Anthropic 官方产物、proof 检查的是 MIR，不能当成官方 Linux 自举/官方测试结果。也可以改用仓库 README 说明与源码展示并明确"稍后补录"，或提前用 Linux 云主机录制。**不要伪造终端输出。**
+> **现在官方自举已完成**（00:44 EXIT 0，`build/rattle` 已生成，冒烟 `cat`/`stack_test` 通过）：优先用官方构建真实录制 `bazel build //tests/programs/separate/a` 的"通过→改错→拒绝"演示（以录制时实际输出为准）。如果想展示已验证跑通的契约拒绝，也可用 macOS 社区移植版录屏（见下方 A0 与主报告附录 B.5）：`mylib::next(41)` proved 构建通过并运行退出 42；把调用改成 `next(42)` 后证明失败（`grind_qf` 点名 `main-next-requires`）、`build.sh` exit 5、不生成可执行文件。口播必须说明这是社区移植版、非 Anthropic 官方产物、proof 检查的是 MIR，不能当成官方 Linux 自举/官方测试结果。**不要伪造终端输出。**
 
 ---
 
@@ -186,7 +186,7 @@
 >
 > 如果你想自己试：官方需要 x86-64 Linux、32 GiB 内存、100 GB 盘，跑 `./bootstrap.sh` 4–6 小时，然后先跑 `echo hello | bazel run //tests/programs/cat` 和 `bazel test //tests/runner/stack:stack_test`。Windows 用户可以通过 Docker/WSL 2 绕行——但要注意关闭休眠、别用 Windows 目录 bind mount、内存和磁盘要留够。
 >
-> 我这台 Windows 主机上的 Docker 环境就是按这个搭的；截至录制时自举还在进行中（Stage 1，AnTT 正在编译参考前端），完成后我会再跑冒烟和完整测试，再把真实结果补上——**现在我不声称官方源码构建已经跑通。** 不过，我们同时在一台 Apple Silicon Mac 上用社区移植版 `punnerud/rattle-macos` 真实跑通了 `--prove` 的通过/拒绝闭环：带 `requires { n < 42 } ensures { result ≤ 42 }` 的 `next` 被证明通过、运行退出 42；改成 `next(42)` 后证明被 `grind_qf` 拒绝、构建 exit 5、不生成可执行文件。记住它是社区移植、非官方，证明对象是 MIR，ARM64 后端/链接器/运行时仍是 trusted。
+> 我这台 Windows 主机上的 Docker 环境就是按这个搭的，并且已经完整跑通：官方自举 2026-12-22 00:44 成功（`EXIT 0`，Stage 4/5 逐字节一致，`build/rattle` 107 MB），冒烟 `cat`/`stack_test` 通过，`//compiler:proved //compiler:verdicts` 307 tests pass，`//...` 首轮 4091/4092 通过（唯一 `check_test` 并行超时后单独重跑 14.8s PASSED）。另外，我们也在一台 Apple Silicon Mac 上用社区移植版 `punnerud/rattle-macos` 真实跑通了 `--prove` 的通过/拒绝闭环：带 `requires { n < 42 } ensures { result ≤ 42 }` 的 `next` 被证明通过、运行退出 42；改成 `next(42)` 后证明被 `grind_qf` 拒绝、构建 exit 5、不生成可执行文件。记住它是社区移植、非官方，证明对象是 MIR，ARM64 后端/链接器/运行时仍是 trusted。
 >
 > 最后留三个值得继续观察的问题：
 > 1. 前端什么时候能有形式语义，让"源码→MIR"也进入证明链？

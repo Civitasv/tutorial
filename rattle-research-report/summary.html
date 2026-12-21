@@ -66,8 +66,8 @@
     <div class="stat"><b>三件套</b><span>Rattle 语言 / AnTT 证明助手 / x86-model 机器模型</span></div>
     <div class="stat"><b>4–6 小时</b><span>12 核 / 32 GiB 冷自举（官方）</span></div>
     <div class="stat"><b>230,000+</b><span>Mathlib 定理翻译到 AnTT 检查（preliminary）</span></div>
-    <div class="stat"><b>90+45 分钟</b><span>全量测试（官方；本机尚未跑）</span></div>
-    <div class="stat"><b>Stage 1</b><span>Windows Docker 自举进行中（截至 23:42）；macOS 社区版已实测 proved 通过/拒绝（见 B.5）</span></div>
+    <div class="stat"><b>测试结果</b><span>proved 307 pass；//... 首轮 4091/4092（唯一超时项单独重跑通过）；见附录 B</span></div>
+    <div class="stat"><b>自举成功</b><span>Windows Docker 00:44 EXIT 0，Stage 4/5 逐字节一致，build/rattle 107 MB；macOS 社区版 proved 通过/拒绝已实测（B.5）</span></div>
   </div>
 
   <h2><span class="dot"></span>它是什么 / 不是什么</h2>
@@ -210,7 +210,7 @@ pub fn at(&amp;self, index: usize) -&gt; &amp;T
 
   <div class="footer">
     <p><strong>配套文件：</strong><code>report/rattle-report-zh.md</code>（完整报告，含证据路径与附录）、<code>report/video-script-zh.md</code>（15–18 分钟逐段口播/分镜/检查表）、<code>report/examples/</code>（8 组真实代码示例与运行说明）。</p>
-    <p>本页与报告基于 <code>anthropics/rattle</code> main 快照（2026-12-17）与仓库文档；性能/规模数字多为作者自述/preliminary，未独立复现；Windows Docker 自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（assemble/survey）；Apple Silicon macOS 社区移植版已实测 proved 构建/拒绝演示（非官方、proof 检查 MIR，见附录 B.5）。完整来源见报告附录 A。</p>
+    <p>本页与报告基于 <code>anthropics/rattle</code> main 快照（2026-12-17）与仓库文档；性能/规模数字多为作者自述/preliminary，未独立复现；Windows Docker 官方自举已于 2026-12-22 00:44 成功完成，冒烟与测试结果见报告附录 B（00:44–02:32）；Apple Silicon macOS 社区移植版也已实测 proved 构建/拒绝演示（非官方、proof 检查 MIR，见附录 B.5）。完整来源见报告附录 A。</p>
   </div>
 </div>
 </body>
