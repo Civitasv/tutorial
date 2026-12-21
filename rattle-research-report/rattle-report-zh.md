@@ -6,7 +6,7 @@
 >
 > **报告日期**：2026-12-21　**作者**：Antt（在 Orca 中运行）
 >
-> **证据标注约定**：〔仓库〕= 仓库文档/源码明确写出的事实或主张；〔公开〕= 公开媒体报道（技术事实仍以仓库为准）；〔实测〕= 本机 Docker 环境的实际执行记录；〔分析〕= 本报告作者的理解、比较或判断。仓库本身声明 Rattle/AnTT 是 **research preview、不维护、不接受贡献、未做安全审计、不得用于生产**，因此所有"官方声称"都应视为作者自述，而非独立审计结论。
+> **证据标注约定**：〔仓库〕= 仓库文档/源码明确写出的事实或主张；〔公开〕= 公开媒体报道（技术事实仍以仓库为准）；〔实测〕= 本机 Docker 环境的实际执行记录；〔实测-macOS〕= 本机 Apple Silicon macOS 上社区移植版 `punnerud/rattle-macos` 的实际执行记录（见附录 B.5）；〔分析〕= 本报告作者的理解、比较或判断。仓库本身声明 Rattle/AnTT 是 **research preview、不维护、不接受贡献、未做安全审计、不得用于生产**，因此所有"官方声称"都应视为作者自述，而非独立审计结论。
 
 ---
 
@@ -35,7 +35,7 @@
 - **"提高准确性"的机制是可靠的工程链条，而非魔法**：把运行时检查/潜在 UB 改成 **编译期全称量化的证明义务**；证明由**小内核逐项重查**；契约按函数组合；后端证明保持语义；公理、漏洞和可信基都显式列出。但它**仍然是"条件性正确"**：规格可能写错/写弱，前端未证明，模型匹配是测试而非证明，FFI 公理、资源耗尽、时序/侧信道等不在保证内。
 - **成熟度仍是早期研究原型**：自举需 4–6 小时（12 核/32 GiB），全量测试约 90+45 分钟，文档明确列出大量已知 bug、漏洞与未支持项。**适合研究、教学、高保障原型与 AI 辅助证明研究；不适合生产、长期维护、多平台/生态依赖或安全认证。**
 
-**本报告写作时的本机实测状态（诚实声明）**：我们在 Windows 11 + Docker Desktop 中搭建了 `rattle-env` 镜像与 `rattle-dev` 容器，使用命名卷持久化源码与 Bazel 缓存。自举曾因宿主机睡眠中断 11 小时，恢复后于 2026-12-21 21:42（北京时间）重新启动，截至 21:50 正在 **Stage 1**（AnTT 运行参考前端+验证后端的小编译器，日志显示 `names: core`），**尚未完成**。因此本报告中的代码与结果均来自仓库文档/源码和仓库自带测试；本机端到端测试由自动化在自举完成后继续。详见[附录 B](#附录-b本机实测记录与时间线)。
+**本报告写作时的本机实测状态（诚实声明）**：我们在 Windows 11 + Docker Desktop 中搭建了 `rattle-env` 镜像与 `rattle-dev` 容器，使用命名卷持久化源码与 Bazel 缓存。自举曾因宿主机睡眠中断 11 小时，恢复后于 2026-12-21 21:42（北京时间）重新启动，截至 21:50 正在 **Stage 1**（AnTT 运行参考前端+验证后端的小编译器，日志显示 `names: core`），**尚未完成**。因此本报告中的代码与结果均来自仓库文档/源码和仓库自带测试；本机官方构建的端到端测试由自动化在自举完成后继续。另外，在一台 Apple Silicon Mac（Apple M2 Pro，macOS 26.6.2）上用社区移植版 `punnerud/rattle-macos` 已实测跑通完整 proved 构建与拒绝演示：`mylib::next(41)` 的契约证明通过、可执行文件退出码 42；把调用改成 `next(42)` 后被 AnTT 证明拒绝（`grind_qf` 目标失败），构建退出码 5 且不生成可执行文件，详见附录 B.5。该移植为社区维护、非 Anthropic 官方产物，证明检查的是 MIR，ARM64 后端/链接器/运行时仍为 trusted。详见[附录 B](#附录-b本机实测记录与时间线)。
 
 ---
 
@@ -101,8 +101,9 @@
 
 - **仓库文档/源码**是最权威来源，正文用〔仓库〕和路径标注；
 - **媒体信息**只用于发布时间、作者、社区热度等非技术事实，标〔公开〕；
-- **本机 Docker 环境**的实际状态只有少量〔实测〕（镜像/容器/自举日志），在附录 B 记录；
-- **没有在本机完成端到端验证的示例**，一律说明"仓库测试/文档示例，本机未跑"，绝不写成"我已运行通过"。
+- **本机 Docker 环境**的实际状态只有少量〔实测〕（镜像/容器/自举日志），在附录 B.1–B.4 记录；
+- **Apple Silicon macOS 社区移植版**的 proved 构建与拒绝演示是〔实测-macOS〕，在附录 B.5 记录（非官方移植、证明对象为 MIR）；
+- **官方源码构建没有在本机完成的端到端验证示例**，一律说明"仓库测试/文档示例，本机未跑"，绝不写成"官方构建已跑通"。
 
 ---
 
@@ -1196,6 +1197,8 @@ Rattle 的契约不是"更强的测试"或"运行时断言"，而是**对所有�
 - 经验/坑：**不要用 Windows 目录 bind mount 工作区**（Bazel 海量小文件 IO 会极慢）；用命名卷；自举需要数小时，**必须关闭插电自动睡眠**（我们曾把 `powercfg /change standby-timeout-ac 0` 设为 0，否则会像本次一样被中断 11 小时）；Docker Desktop 也可能随宿主会话重启而停止，容器进程会死，Cargo 增量产物还在卷里，重跑 `run_bootstrap.sh` 可续；资源贴近下限（26 GB + swap），测试前评估磁盘与内存；不要在自举/验证期间修改 `/workspace/rattle` 源码；完整测试建议放到容器内 tmux/后台并记录日志/退出码。
 - **截至本报告写作时**：Stage 1 进行中，未完成；没有本机跑出的 Rattle 程序输出/耗时数据。自举完成后，自动化会继续按 README 跑 `cat` 冒烟、`stack_test`、完整测试并汇报，届时再补实测附录。
 
+**Apple Silicon macOS 社区移植版实测（另机）**：不用 Docker，直接下载 release 资产并在本地 prefix 使用 `rattle/tools/rattle-mac/build.sh` 与 `rattle-prove`。已跑通：hello world（约 2.3 s）、契约程序 proved 构建（`next(41)` 通过、退出 42；首次证明含 logic+std 实测 927 s、缓存 6.7 GB，缓存后约 27 s）、拒绝演示（`next(42)` 被拒、`build.sh` exit 5、不生成可执行文件）。这是非官方社区移植，证明的是 MIR，不能替代官方自举/官方测试；细节与命令见附录 B.5。
+
 ### 6.6 常见误解 FAQ
 
 **Q1：Rattle 是不是 Rust？能直接当 Rust 用吗？**
@@ -1235,7 +1238,7 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 仓库明确以"LLM 写大多数代码时形式化验证是关键"为动机；提供两份 Agent Skills；AnTT 的隐式/instance 求解偏向可预测性，支持 holes 交互，面向 agent 生成的大规模验证代码；Mathlib/GRH 的翻译检查由 AI 与工具完成（GRH 未同行评审）；AI agents 也参与审计/攻击并发现大量 bug。但 AI 生成物仍由内核检查，skills 明确禁止削弱契约；"规格是否正确"仍需人审。
 
 **Q13：只能在 x86-64 Linux 上跑吗？ARM/macOS/Windows 呢？**
-是，当前只支持 x86-64 Linux（静态 musl、基线 x86-64-v3/AVX2；AVX-512 代码需假定相应特性）；Windows 只能通过 WSL 2/Docker 的 Linux 用户态间接使用（我们的方案）；多目标、多 OS、kernel freestanding target、更大规模分布式定理都是 Open questions。
+官方当前只支持 x86-64 Linux（静态 musl、基线 x86-64-v3/AVX2；AVX-512 代码需假定相应特性）；Windows 只能通过 WSL 2/Docker 的 Linux 用户态间接使用（我们的方案）。Apple Silicon macOS 有社区移植 `punnerud/rattle-macos`（`rattle-mac` 构建、`--prove` 证明；本文附录 B.5 已实测跑通 proved 构建与拒绝演示），但它是非官方产物、证明检查 MIR、ARM64 后端/链接器/运行时尚为 trusted，且调用 Rust/C 的程序暂不能 proved。多目标、多 OS、kernel freestanding target、更大规模分布式定理都是 Open questions。
 
 **Q14：能证明程序一定终止、不泄漏、constant-time 吗？**
 终止：只有 `#[total]`/`total_if` 在公平运行假设下证明终止（且 total 不能做 IO；仍允许资源耗尽 abort）；内存/时间上界、侧信道、liveness 明确不声称，是 open questions；泄漏不排除（线性类型也不防泄漏：`Rc` 环、static、`Slot`）；`async` 不保证 future 最终 ready。
@@ -1339,15 +1342,15 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 1. **钩子（0:00–1:00）**：一个程序，契约写着"生成的可执行文件打印的正好是解释器的结果"，而我们能从数学上证明它——这就是 Rattle 的 `exprc` 示例：`echo '1 2 add 7 mul neg' | cli > program && ./program` 输出 `-21`〔官方示例；需真实运行或标注预录〕。
 2. **问题（1:00–2:30）**：测试只覆盖有限输入；Rust 保证内存安全但不保证功能正确；LLM 写大多数代码后，"测试全绿"更容易被作弊/过拟合；形式验证成为关键验收标准。Rattle 三件套介绍。
 3. **语法与核心概念（2:30–5:30）**：Rust 的壳 + 线性类型 + 运算符即证明义务 + `requires`/`ensures`/`total` + 证明是填 record + AnTT 速览 + 可信基边界图。展示 `max` / `Even` / `Vec::at`。
-4. **代码演示：证明与拒绝（5:30–8:30，最有冲击力）**：先让 `max` 或 `separate/a` 构建通过，再故意改错函数体（或删 `requires`）展示验证器失败/未闭合目标；展示 `Some LIMIT` 误导契约或 `--unproved` 无保证对比。**需要真实运行**；若本机自举未完成，优先录"仓库已有输出/预录 + 说明"。
+4. **代码演示：证明与拒绝（5:30–8:30，最有冲击力）**：先让 `max` 或 `separate/a` 构建通过，再故意改错函数体（或删 `requires`）展示验证器失败/未闭合目标；展示 `Some LIMIT` 误导契约或 `--unproved` 无保证对比。**需要真实运行**；官方自举完成前，可先用已实测的 macOS 社区移植版 proved 构建/拒绝演示录屏（附录 B.5：`next(41)` 通过并退出 42；`next(42)` 被拒、exit 5、不生成可执行文件），画面和口播须注明是社区移植版、证明对象为 MIR。
 5. **示例与性能（8:30–11:00）**：exprc 顶层定理、zlib 三种实现同一契约（含 AVX-512 内联汇编被证明）、ray tracer 从渲染方程到 SIMD/线程（形式化还发现 z-fighting bug）、Mathlib/GRH 规模；性能数字一律说"官方初步结果"。
 6. **历史与谱系（11:00–12:30）**：Rust/Polonius、RustBelt/Iris/RefinedRust、MiniRust/Miri、CompCert、Agda/cooltt/cubical、Lean/Mathlib、x86 模型、AI agents；"以前有没有"的回答：零件都有先驱，组合是新的；"为什么以前没有/为什么现在"的时间线。
 7. **局限与风险（12:30–14:30）**：research preview、不维护/不接受贡献/未审计、仅 x86-64 Linux、无包管理、前端未证明、AnTT 新/缓存最弱、模型测试非证明、FFI 公理、资源耗尽/时序侧信道不保证、"规格可能错"；红黄绿灯图。
-8. **结论与行动（14:30–16:30，可 Q&A 到 18:00）**：谁该关注/谁别碰；如何试（Linux 官方流程；本机 Docker 进度如实说）；值得关注的三个理由 + 三个待观察问题。
+8. **结论与行动（14:30–16:30，可 Q&A 到 18:00）**：谁该关注/谁别碰；如何试（Linux 官方流程；本机 Docker 进度与 macOS 社区移植版实测如实说）；值得关注的三个理由 + 三个待观察问题。
 
 ### 8.2 最有说服力的三类真实画面
 
-1. **验证器拒绝**：先通过、再破坏函数体/契约，构建失败并打印 open goal/反例——比任何 PPT 都有说服力。
+1. **验证器拒绝**：先通过、再破坏函数体/契约，构建失败并打印 open goal/反例——比任何 PPT 都有说服力（附录 B.5 的 macOS 社区移植版已可实际录制这一画面）。
 2. **`.dev` 增量 vs 完整 `bazel build`**：展示迭代速度与最终 verdict 的区别（`.dev` 不给最终 verdict）。
 3. **可执行文件真实输出**：`exprc` 输出 `-21`、zlib round-trip、ray tracer 小图（若资源允许）。
 
@@ -1361,7 +1364,8 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | Mathlib >230k 定理翻译检查、GRH 1.4 GB 项已检查 | GRH 证明未同行评审；Mathlib 检查约 6 分钟/16 核是 preliminary；翻译而非直接使用 Mathlib | "Rattle 证明了黎曼猜想/已通过同行评审" |
 | 已验证构建对任意输入/调度无 UB（假设可信基正确） | 前端未证明、最终 `rattle` 二进制未验证、FFI 只到 MIR、模型匹配是测试非证明；资源耗尽/时序/侧信道不保证 | "证明过了就绝对安全/绝无 bug" |
 | 以前有很多先驱，但完整组合是新的 | "最像"判断是分析；未做穷尽检索 | "这是人类第一门可验证语言/以前没人想到" |
-| 本机环境已搭建、自举进行中（Stage 1，截至 21:53） | 自举尚未完成；未跑通本机示例 | "我已经在本机跑通了 Rattle/测试全部通过"（除非真的完成） |
+| 本机 Windows Docker 自举进行中（Stage 1，截至 23:42） | 自举尚未完成；官方源码构建的示例未在本机跑通 | "我已经在 Docker 里跑通了官方 Rattle/测试全部通过"（除非真的完成） |
+| macOS 社区移植版已跑通 `proved` 构建与拒绝演示（见附录 B.5） | 社区移植、非官方；proof 检查 MIR，ARM64 后端/链接器/运行时 trusted；不能当成官方自举/官方测试结果 | "官方 macOS 版本/官方完整验证已通过" |
 
 ---
 
@@ -1467,8 +1471,52 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | 社区预编译二进制（非官方）编译运行 hello/larger/fraction_arithmetic/bank/cat | 是（unproved；见 B.3）〔实测〕 |
 | 本机运行 exprc/zlib/ray tracer（官方构建） | **未跑** |
 | 自举过程中修改源码 | 无；遵循"不要在验证期间改文件" |
+| macOS 社区移植版 proved 构建（`mylib::next(41)`） | 是（社区移植；首次证明 927.4 s、缓存后 27.4 s；verdict holds；运行退出 42；见 B.5）〔实测-macOS〕 |
+| macOS 社区移植版拒绝演示（`mylib::next(42)`） | 是（`grind_qf` 失败、`rattle-prove` exit 1、`build.sh` exit 5、不生成可执行文件；见 B.5）〔实测-macOS〕 |
+| macOS 社区移植版 proved 调用 Rust/C 的程序 | **未支持/未测**（该移植说明：aarch64-macos 暂不支持外来代码证明） |
 
 > 之后若自举完成，应在本文档 B.2 表下补充：`bootstrap.exit` 值、Stage 4/5 是否逐字节匹配、`build/rattle` 是否存在、测试日志/退出码与耗时；以及实际运行 `examples` 的验证结果。当前结论不变：**本报告没有声称本机已完成编译或测试。**
+
+### B.5 macOS 社区移植版实测（Apple Silicon，2026-12-21 晚）〔实测-macOS〕
+
+> B.1–B.4 是在 Windows + Docker 里对**官方源码**的实测。与此同时，在一台 Apple Silicon Mac 上（Apple M2 Pro，arm64，10 核，16 GB，macOS 26.6.2）用社区移植版 `punnerud/rattle-macos`（release `rattle-native-aarch64-macos-2026-12-20`，编译器 sha256 `5b3a72f703b4e45b`）跑通了**完整的 Rattle proved 构建与拒绝演示**。这是**非官方、社区维护**的移植：`rattle-prove` 证明的是程序 MIR，ARM64 代码生成器/链接器/运行时仍是 trusted；它不能替代官方 x86-64 Linux 自举与测试，但足以在真实环境中验证 contract → theorem → typing → verdict 的闭环。
+
+**安装方式**：Homebrew（`brew install punnerud/rattle/rattle-macos`）因本机沙盒无法写 `/opt/homebrew` 未使用；改为下载 release 的 `rattle-aarch64-macos` 与 `rattle-lib-aarch64-macos.tar.gz`（`SHA256SUMS` 校验通过）解压到本地 prefix，并 clone `punnerud/rattle-macos` 源码使用其中的 `rattle/tools/rattle-mac/build.sh` 与 `rattle/tools/prove/rattle-prove`。
+
+**环境坑**：本机 PATH 中 Homebrew LLVM 的 `clang` 排在 `/usr/bin/clang` 前面，`rattle-prove` 编译运行时 `shim.c` 时报 `fatal error: 'dirent.h' file not found`；把指向 `/usr/bin` 的 `clang`/`cc` shim 目录放到 PATH 最前后恢复正常。
+
+**示例程序**（取自仓库 `rattle/tools/arm64-port/M4.3/crates`）：
+
+```rust
+// mylib/src/lib.rt
+#![total]
+pub fn next(n: u8) -> u8 requires { n < 42 } ensures { result ≤ 42 } { n + 1 }
+// app/src/main.rt
+#![total]
+fn main() -> u8 { mylib::next(41) }
+```
+
+| 演示 | 命令 | 实测结果 |
+|---|---|---|
+| Hello world（unproved） | `build.sh hello.crates -o hello && ./hello` | 构建约 2.3 s，输出 `Hello, world!` |
+| 契约程序证明通过 | `build.sh app.crates --prove -o next` | `phase prove 27.4 s`，`rattle-prove exit 0`，`the verdict holds`，生成 `next.mir` 与 `objects.tsv`；`./next` 退出码 **42** |
+| 违反契约被拒绝 | 把 `next(41)` 改成 `next(42)` 后重新 `--prove` | `rattle-prove exit 1`：`grind_qf` 报 `main-next-requires` 目标失败；`build.sh` 退出码 **5**，**未生成**可执行文件 |
+
+**时间与缓存**：首次 `--prove` 需先证明 logic 与整个 `std` 标准库，实测 **927.4 秒（约 15.5 分钟，10 线程）**，证明缓存 6.7 GB；缓存之后同命令约 27–28 秒。拒绝演示的关键输出：
+
+```text
+error: change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+ --> .../demo/reject/app/proofs/Lib.antt:5:28
+  |
+5 | main-next-requires known = grind_qf
+  |                            ^^^^^^^^
+      The hypotheses hold, and the goal fails, where it asks for `next-requires-as-written {𝓁} record {} known.this-call 42`, at `known.this-call.lock_limit` = `4294967296`
+
+found 1 error
+rattle-prove: the theorem step of app failed (exit 1)
+```
+
+**限制提醒**：该移植只支持 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proof 检查对象是 MIR，backend/linker/runtime 仍是 trusted；927 秒/27 秒是本机实测耗时，不是官方性能数据，也不代表官方自举已完成。
 
 ---
 
@@ -1486,4 +1534,4 @@ Verus 在 Rust 子集内写规格/证明、用 SMT（Z3）求解，再经 rustc/
 | `examples/07_vec_at/vec_at.rt` | `Vec::at` 契约片段 |
 | [`video-script-zh.md`](video-script-zh.md) | 15–18 分钟视频分镜/口播提示/代码演示清单/风险检查表 |
 
-> 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**本机自举未完成前，不要把它们说成"本机已跑通"**；完成后再把实际输出补进视频脚本。
+> 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**官方源码自举未完成前，不要把这些官方示例说成"本机已跑通"**；完成后再把实际输出补进视频脚本。另：附录 B.5 的 macOS 社区移植版 proved 构建/拒绝演示已在另一台 Apple Silicon Mac 上实际跑通，可先用于录屏（须注明社区移植、证明对象为 MIR）。

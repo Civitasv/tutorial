@@ -67,7 +67,7 @@
     <div class="stat"><b>4–6 小时</b><span>12 核 / 32 GiB 冷自举（官方）</span></div>
     <div class="stat"><b>230,000+</b><span>Mathlib 定理翻译到 AnTT 检查（preliminary）</span></div>
     <div class="stat"><b>90+45 分钟</b><span>全量测试（官方；本机尚未跑）</span></div>
-    <div class="stat"><b>Stage 1</b><span>本机 Docker 自举进行中（截至 23:42，Stage 1 后半段）</span></div>
+    <div class="stat"><b>Stage 1</b><span>Windows Docker 自举进行中（截至 23:42）；macOS 社区版已实测 proved 通过/拒绝（见 B.5）</span></div>
   </div>
 
   <h2><span class="dot"></span>它是什么 / 不是什么</h2>
@@ -189,7 +189,7 @@ pub fn at(&amp;self, index: usize) -&gt; &amp;T
       <tr><td>性能目标</td><td><span class="pill y">黄</span></td><td>10× debug / &lt;100ms 增量 / O3 对标 LLVM 是目标，无公开实测表；zlib 1.5×/ray tracer 0.9–1.0× 是官方 preliminary。</td></tr>
       <tr><td>性能已验证的示例</td><td><span class="pill g">绿</span></td><td>exprc/zlib/ray tracer 有真实定理与初步性能；AVX-512 内联汇编/线程/BVH 都被证明（官方自述）。</td></tr>
       <tr><td>仅 x86-64 Linux 生态</td><td><span class="pill y">黄</span></td><td>无包管理/过程宏/完整调试信息/官方 Rattle LSP；标准库契约不全；Windows 需 Docker/WSL 2 绕行。</td></tr>
-      <tr><td>本机实测</td><td><span class="pill y">黄</span></td><td>Docker 环境就绪；自举 Stage 1 进行中，尚未跑通测试；报告不声称完成。</td></tr>
+      <tr><td>本机实测</td><td><span class="pill y">黄</span></td><td>Windows Docker 自举 Stage 1 进行中，官方源码测试未跑通；另一台 Apple Silicon Mac 上社区移植版已实测 <code>--prove</code>：<code>next(41)</code> 通过退出 42，<code>next(42)</code> 被拒且 exit 5（非官方、检查 MIR，见附录 B.5）。</td></tr>
     </tbody>
   </table>
 
@@ -210,7 +210,7 @@ pub fn at(&amp;self, index: usize) -&gt; &amp;T
 
   <div class="footer">
     <p><strong>配套文件：</strong><code>report/rattle-report-zh.md</code>（完整报告，含证据路径与附录）、<code>report/video-script-zh.md</code>（15–18 分钟逐段口播/分镜/检查表）、<code>report/examples/</code>（8 组真实代码示例与运行说明）。</p>
-    <p>本页与报告基于 <code>anthropics/rattle</code> main 快照（2026-12-17）与仓库文档；性能/规模数字多为作者自述/preliminary，未独立复现；本机自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（assemble/survey）。完整来源见报告附录 A。</p>
+    <p>本页与报告基于 <code>anthropics/rattle</code> main 快照（2026-12-17）与仓库文档；性能/规模数字多为作者自述/preliminary，未独立复现；Windows Docker 自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（assemble/survey）；Apple Silicon macOS 社区移植版已实测 proved 构建/拒绝演示（非官方、proof 检查 MIR，见附录 B.5）。完整来源见报告附录 A。</p>
   </div>
 </div>
 </body>

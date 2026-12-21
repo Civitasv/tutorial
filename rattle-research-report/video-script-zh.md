@@ -5,7 +5,7 @@
 > **制作原则**：
 > 1. 主线是"**Rust 的壳、契约的心、从规格到 x86 机器码的证明链**"，不是"Anthropic 出了个新语言要取代 Rust"。
 > 2. 所有性能数字（10× debug、<100ms 增量、LLVM O3 竞争、zlib 1.5×、ray tracer 0.9–1.0× Embree）都必须说"**官方目标 / 官方初步结果，未独立复现**"。
-> 3. **不要伪造运行画面**。本机自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（`assemble.sh` 的 `survey`，未完成；期间 Docker 被会话重启终止过一次，现已重建为自动续跑容器）。若录制时已完成，用真实输出替换 `[待实测]`；若未完成，用仓库官方示例说明来源，或先录概念+仓库源码，等自举完成补录"验证器拒绝"。
+> 3. **不要伪造运行画面**。本机 Windows Docker 自举截至 2026-12-21 23:42 仍在 Stage 1 后半段（`assemble.sh` 的 `survey`，未完成；期间 Docker 被会话重启终止过一次，现已重建为自动续跑容器）。若录制时已完成，用真实输出替换 `[待实测]`；若未完成，除用仓库官方示例说明来源外，**已有一组在 Apple Silicon Mac 上实测跑通的社区移植版（`punnerud/rattle-macos`）proved 构建/拒绝演示可直接录屏**（见主报告附录 B.5 与本稿第三节 A0），但画面/口播须注明"社区移植版、非官方、证明检查 MIR、ARM64 后端/链接器/运行时 trusted"。
 > 4. 最值得录的真实画面：**验证器拒绝**、`.dev` 增量 vs 完整构建、exprc/zlib 可执行文件实际输出。
 > 5. 项目是 research preview、不维护、不接受贡献、未安全审计、不得用于生产；视频里要明确讲。
 
@@ -18,7 +18,7 @@
 | 0:00–1:00 | 开场钩子 | 一个程序，契约证明生成的 x86 程序打印的正好是解释器结果 | exprc CLI 输出 `-21`；分屏展示一行契约与可执行文件 | 若已构建：真实运行；否则标注预录/仓库 README |
 | 1:00–2:40 | 问题与定位 | 测试只覆盖有限输入；Rust 安全≠正确；LLM 写代码时代的验收标准；Rattle 三件套 | 架构图：Rattle → AnTT → x86/Linux 模型；research preview 标签 | 不需要 |
 | 2:40–5:40 | 语法与核心概念 | Rust 风格；线性类型；运算符即证明义务；契约；证明=填 record；AnTT 速览 | `fraction_arithmetic`、`max`、`Even`、`Vec::at` 代码；可信基图 | 可选（`.dev`/构建输出） |
-| 5:40–8:40 | 代码演示：证明与拒绝 | 契约通过 → 改错一行 → 验证器拒绝；契约也可能骗人 | 终端：`bazel build //tests/programs/separate/a`（或 `max` crate）；改错函数体/删 `ensures`；open goal 输出；`Some LIMIT` 陷阱图 | **强烈建议真实运行** |
+| 5:40–8:40 | 代码演示：证明与拒绝 | 契约通过 → 改错一行 → 验证器拒绝；契约也可能骗人 | 终端：`bazel build //tests/programs/separate/a`（或 `max` crate）；改错函数体/删 `ensures`；open goal 输出；`Some LIMIT` 陷阱图；或已实测的 macOS 社区移植版 `--prove` 画面（附录 B.5） | **强烈建议真实运行** |
 | 8:40–11:10 | 大示例与性能 | exprc 顶层定理；zlib 三实现同一契约+AVX-512 验证；ray tracer 从渲染方程到 SIMD/线程；Mathlib/GRH | 三角色图；zlib/ray tracer 官方图（标注 preliminary）；`echo hello | compress | decompress` | 可选；性能图注明来源 |
 | 11:10–12:40 | 历史与谱系 | 零件都有60年先驱；完整组合新；为什么以前没有/为什么现在 | 时间线/影响关系图；Verus/F*/ATS/Lean 等定位 | 不需要 |
 | 12:40–14:40 | 局限与风险 | 前端未证明、AnTT 新、模型测试非证明、FFI 公理、资源/侧信道不保证、不维护/未审计 | 红黄绿灯表；可信基/不保证两栏；AnTT 数字 | 可展示 `NAME.verdict.axioms`（若已构建） |
@@ -104,7 +104,7 @@
 
 **画面提示**：终端分屏或录屏；成功时显示退出码 0 / 失败时显示 `error` 与 open goal；右侧小窗放"契约 ≠ 意图"提示。
 
-> **如果录制时本机自举未完成**：这一步可以先用仓库 README 的说明与源码展示，并明确说"本机还在编译，稍后补录"；或提前用一台 Linux 云主机/已完成自举的环境录制。**不要伪造终端输出。**
+> **如果录制时本机 Windows Docker 自举未完成**：可以先用已实测的 macOS 社区移植版录屏（见下方 A0 与主报告附录 B.5）：`mylib::next(41)` proved 构建通过并运行退出 42；把调用改成 `next(42)` 后证明失败（`grind_qf` 点名 `main-next-requires`）、`build.sh` exit 5、不生成可执行文件。口播必须说明这是社区移植版、非 Anthropic 官方产物、proof 检查的是 MIR，不能当成官方 Linux 自举/官方测试结果。也可以改用仓库 README 说明与源码展示并明确"稍后补录"，或提前用 Linux 云主机录制。**不要伪造终端输出。**
 
 ---
 
@@ -186,7 +186,7 @@
 >
 > 如果你想自己试：官方需要 x86-64 Linux、32 GiB 内存、100 GB 盘，跑 `./bootstrap.sh` 4–6 小时，然后先跑 `echo hello | bazel run //tests/programs/cat` 和 `bazel test //tests/runner/stack:stack_test`。Windows 用户可以通过 Docker/WSL 2 绕行——但要注意关闭休眠、别用 Windows 目录 bind mount、内存和磁盘要留够。
 >
-> 我这台 Windows 主机上的 Docker 环境就是按这个搭的；截至录制时自举还在进行中（Stage 1，AnTT 正在编译参考前端），完成后我会再跑冒烟和完整测试，再把真实结果补上——**现在我不声称它已经跑通。**
+> 我这台 Windows 主机上的 Docker 环境就是按这个搭的；截至录制时自举还在进行中（Stage 1，AnTT 正在编译参考前端），完成后我会再跑冒烟和完整测试，再把真实结果补上——**现在我不声称官方源码构建已经跑通。** 不过，我们同时在一台 Apple Silicon Mac 上用社区移植版 `punnerud/rattle-macos` 真实跑通了 `--prove` 的通过/拒绝闭环：带 `requires { n < 42 } ensures { result ≤ 42 }` 的 `next` 被证明通过、运行退出 42；改成 `next(42)` 后证明被 `grind_qf` 拒绝、构建 exit 5、不生成可执行文件。记住它是社区移植、非官方，证明对象是 MIR，ARM64 后端/链接器/运行时仍是 trusted。
 >
 > 最后留三个值得继续观察的问题：
 > 1. 前端什么时候能有形式语义，让"源码→MIR"也进入证明链？
@@ -202,6 +202,66 @@
 ## 三、代码演示清单与命令（按可用性排序）
 
 > 详细说明见 `examples/README.md`。以下命令需在自举完成后的 `rattle-dev` 容器内、`/workspace/rattle/rattle` 目录执行。
+
+### A0. 已实测可用的替代演示（Apple Silicon macOS 社区移植版，无需等待官方自举）
+
+> 来源：社区移植 `punnerud/rattle-macos` release `rattle-native-aarch64-macos-2026-12-20`；实测环境 Apple M2 Pro / macOS 26.6.2 / 10 线程。**非官方、非 Anthropic 产物**；`--prove` 检查的是 MIR，ARM64 代码生成器/链接器/运行时仍是 trusted；不能当作官方 Linux 自举或官方测试结果。完整记录见主报告附录 B.5。
+
+先设置环境（示例路径按实际放置位置替换）：
+
+```sh
+export PATH="$PWD/bin-shim:$PATH"   # 把 clang/cc 指向 /usr/bin，避免 Homebrew LLVM clang 找不到 dirent.h
+export RATTLE_BIN="$PWD/prefix/bin/rattle"
+export RATTLE_STORE="$PWD/store"
+export RATTLE_PROVE_CACHE="$PWD/prove-cache"
+```
+
+示例项目（`src/` 来自仓库 `rattle/tools/arm64-port/M4.3/crates`）：
+
+```rust
+// mylib/src/lib.rt
+#![total]
+pub fn next(n: u8) -> u8 requires { n < 42 } ensures { result ≤ 42 } { n + 1 }
+// app/src/main.rt
+#![total]
+fn main() -> u8 { mylib::next(41) }
+```
+
+```
+mylib mylib/src/lib.rt std
+app   app/src/main.rt std mylib
+```
+
+1. **验证器通过（核心演示）**
+   ```sh
+   bash rattle/tools/rattle-mac/build.sh app.crates --prove -o next
+   ./next; echo "exit $?"     # 输出 exit 42
+   ```
+   实测输出要点：`rattle-mac: phase prove 27.4 s (... exit 0)`、`the verdict holds`、`built .../next in 28.1 s`。首次 `--prove` 需先证明 logic + std：实测 927.4 秒（约 15.5 分钟，10 线程），缓存 6.7 GB；缓存后约 27 秒。verdict 旁生成 `next.mir`（检查过的 MIR）与 `objects.tsv`。
+
+2. **验证器拒绝（最有冲击力）**
+   把 `main.rt` 中的 `next(41)` 改成 `next(42)`（违反 `requires { n < 42 }`），在副本里重新构建：
+   ```sh
+   bash rattle/tools/rattle-mac/build.sh app.crates --prove -o next
+   ```
+   实测：`rattle-prove` 在 `app: theorem` 失败，报错
+   ```
+   error: change the statement, or bring in a hypothesis that rules out the values shown — `grind_qf`: the goal does not follow.
+    --> .../app/proofs/Lib.antt:5:28
+   5 | main-next-requires known = grind_qf
+         ^^^^^^^^
+   found 1 error
+   rattle-prove: the theorem step of app failed (exit 1)
+   ```
+   `build.sh` 退出码 **5**，**不生成**可执行文件。构建后记得还原源码。
+
+3. **Hello world（unproved，备选）**
+   ```sh
+   bash rattle/tools/rattle-mac/build.sh hello.crates -o hello && ./hello   # Hello, world!
+   ```
+   约 2.3 秒；口播时强调这是 unproved 构建，没有 verdict。
+
+> 限制：仅 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proved `std` 用 `--feature std/linux-calls`，其系统调用由运行时 shim 转发（可用 `RATTLE_SHIM_LOG=2` 观察）。
 
 ### A. 若已有完成自举的编译器（推荐录制）
 
@@ -273,7 +333,7 @@
 - [ ] 不说"GRH 证明已通过同行评审"——未同行评审。
 - [ ] 不说"Mathlib 原样直接用"——是翻译成 AnTT；检查耗时是 preliminary。
 - [ ] 提到 AnTT 591 wrong yes 等数字时注明来源（`antt/docs/overview.md`，截至 2026-12-16 自述，包含攻击/历史版本，不等于日常源码每天被骗过）。
-- [ ] 提到本机环境时：明确"自举进行中/未完成"，不展示伪造日志；若视频发布时已完成，再更新为真实结果。
+- [ ] 提到本机环境时：明确 Windows Docker 自举"进行中/未完成"（不展示伪造日志）；提到 macOS 实测时明确说是社区移植版、非官方、proof 检查 MIR、后端 trusted，不渲染成"官方完整验证已通过"；若视频发布时官方自举已完成，再更新为真实结果。
 - [ ] 讲历史时：说"先驱很多、完整组合新"，不说"人类第一门可验证语言"。
 - [ ] 讲"准确性"时：务必讲清"规格审查"和"验证器只能保证代码满足规格"，这恰是视频的深度所在。
 - [ ] 结尾提醒：research preview、不维护、不接受贡献、未安全审计、不得用于生产或验证不可信/恶意代码。
@@ -286,6 +346,7 @@
 2. **技术深潜版**：AnTT 的 cubical/HIT/opaque/并行缓存/两套内核；RustBelt 系程序逻辑；MIR 语义与 x86-TSO 后端；Leveled Mutex/终止/弱内存；exact `exprc` 证明结构。
 3. **对照版**：Rattle vs Rust vs Verus vs F*/Low* vs Dafny/SPARK vs Lean/Coq vs CompCert/CakeML——用报告 §4.5 大表。
 4. **实测版（自举完成后）**：记录 `bootstrap.exit`、`build/rattle`、`cat`、`stack_test`、完整测试耗时/失败点、exprc/zlib 运行；把真实输出替换本稿中的占位。
+5. **macOS 社区移植版实拍（已可用）**：按第三节 A0 录制 proved 通过/拒绝演示（`next(41)` 退出 42；`next(42)` 被拒、exit 5），并在画面角标注明"社区移植版（非官方）· proof 检查 MIR · 后端 trusted"。
 
 ---
 

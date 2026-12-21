@@ -21,4 +21,5 @@ Anthropic 开源语言 **Rattle**（`anthropics/rattle`）的中文调研报告�
 
 - 报告中的〔仓库〕事实来自 `anthropics/rattle` 源码与文档；〔公开〕仅用于发布/媒体信息；〔分析〕为本报告判断。
 - 本机 Docker 实测记录见报告附录 B；截至本报告整理时官方源码自举仍在 Stage 1（未完成），本机尚未运行官方 `build/rattle` 的 proof/verdict 测试。
+- Apple Silicon macOS 社区移植版（`punnerud/rattle-macos`）的 proved 构建与拒绝演示已在另一台 Mac 上实测跑通（首次证明 927.4 s / 缓存后 27.4 s，`next(41)` 退出 42；`next(42)` 被拒绝、`build.sh` exit 5、不生成可执行文件），见报告附录 B.5；它是非官方移植，证明检查 MIR，ARM64 后端/链接器/运行时尚为 trusted，不能当作官方验证结果。
 - 所有示例均标注来源与"是否已验证"；请勿把 unproved 编译运行或社区预编译版当作官方验证结果。
