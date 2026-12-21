@@ -14,9 +14,9 @@
 
 ## 真实验证时怎么放进仓库
 
-本目录不能直接对 `report/examples` 运行 `bazel`；它们应放回 Rattle 仓库对应路径（或复制到自己的 Bazel module 中）：
+本目录不能直接对 `examples` 运行 `bazel`；它们应放回 Rattle 仓库对应路径（或复制到自己的 Bazel module 中）：
 
-- 方式 A（最省事）：从 `report/examples/01_.../` 复制到容器 `/workspace/rattle/rattle/tests/first_programs/fraction_arithmetic/`（若已存在则本来就相等），然后：
+- 方式 A（最省事）：从 `examples/01_.../` 复制到容器 `/workspace/rattle/rattle/tests/first_programs/fraction_arithmetic/`（若已存在则本来就相等），然后：
   ```sh
   docker exec rattle-dev bash -lc 'cd /workspace/rattle/rattle && bazel run //tests/first_programs/fraction_arithmetic'
   ```
