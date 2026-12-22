@@ -1,4 +1,5 @@
-//! Sokoban - a small terminal puzzle game written in Rattle (Rust dialect).
+//! Sokoban - a small terminal puzzle game written in plain Rattle
+//! (no Rust dialect): linear types, checked operators and AnTT proofs.
 //!
 //! Build (proved verdict):
 //!   rattle-mac sokoban.crates --prove -o sokoban
@@ -8,66 +9,38 @@
 //! Controls: w/a/s/d or arrow keys move, u undo, r restart, n/p next/previous
 //! level, h help, q quit.
 
-#![dialect(Rust)]
-
 use std::io;
 
-/// Five hand-made levels, verified solvable (solutions are in the README).
-const LEVELS: [&str; 5] = [
-"#########
-#       #
-#   .   #
-#   $   #
-#   @   #
-#       #
-#########",
-"#########
-#       #
-#  . .  #
-#  $ $  #
-#   @   #
-#       #
-#########",
-"#########
-#       #
-# . # . #
-# $ @ $ #
-#       #
-#########",
-"##########
-#        #
-#  ####  #
-#  #  #  #
-#  #..$  #
-#  # $   #
-#    @   #
-##########",
-"###########
-#         #
-#  . . .  #
-#  $ $ $  #
-#   ###   #
-#    @    #
-#         #
-###########",
-];
+/// One less, unless the coordinate is already zero.
+fn dec(n: usize) -> Option<usize>
+    ensures { n ≡ 0 → result ≡ None }
+    ensures { n > 0 → result ≡ Some (n - 1) }
+{
+    if n == 0 {
+        None
+    } else {
+        Some(n - 1)
+    }
+}
 
-// ANSI colors.
-const RESET: &str = "\x1b[0m";
-const WALL: &str = "\x1b[1;34m";
-const GOAL: &str = "\x1b[33m";
-const BOX: &str = "\x1b[1;33m";
-const BOX_DONE: &str = "\x1b[1;32m";
-const PLAYER: &str = "\x1b[1;36m";
+fn level_text(level: usize) -> &'static str {
+    match level {
+        0 => "#########\n#       #\n#   .   #\n#   $   #\n#   @   #\n#       #\n#########",
+        1 => "#########\n#       #\n#  . .  #\n#  $ $  #\n#   @   #\n#       #\n#########",
+        2 => "#########\n#       #\n# . # . #\n# $ @ $ #\n#       #\n#########",
+        3 => "##########\n#        #\n#  ####  #\n#  #  #  #\n#  #..$  #\n#  # $   #\n#    @   #\n##########",
+        _ => "###########\n#         #\n#  . . .  #\n#  $ $ $  #\n#   ###   #\n#    @    #\n#         #\n###########",
+    }
+}
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum Tile {
     Wall,
     Floor,
     Goal,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum Dir {
     Up,
     Down,
@@ -76,11 +49,12 @@ enum Dir {
 }
 
 /// One level: static tiles, boxes, and the player.
-#[derive(Clone)]
+#[derive(Clone, Drop)]
 struct State {
-    grid: Vec<Vec<Tile>>,
-    boxes: Vec<Vec<bool>>,
-    player: (usize, usize),
+    tiles: Vec<Tile>,
+    boxes: Vec<bool>,
+    player_row: usize,
+    player_col: usize,
     rows: usize,
     cols: usize,
     moves: usize,
@@ -90,105 +64,199 @@ struct State {
 impl State {
     /// Parse an ASCII level: '#' wall, '.' goal, '$' box, '*' box on goal,
     /// '@' player, '+' player on goal, ' ' floor.
-    fn parse(level: &str) -> State {
-        let mut lines: Vec<&str> = Vec::new();
-        for line in level.lines() {
-            lines.push(line);
+    fn parse(text: &str) -> State {
+        let bytes = text.as_bytes();
+        let mut rows = 0usize;
+        let mut cols = 0usize;
+        let mut cur = 0usize;
+        let mut i = 0usize;
+        while i < bytes.len() {
+            let b = match bytes.get(i) {
+                Some(&x) => x,
+                None => 0,
+            };
+            if b == b'\n' {
+                rows = rows.wrapping_add(1);
+                if cur > cols {
+                    cols = cur;
+                }
+                cur = 0;
+            } else {
+                cur = cur.wrapping_add(1);
+            }
+            i = i.wrapping_add(1);
         }
-        let rows = lines.len();
-        let mut cols = 0;
-        for line in &lines {
-            let n = line.chars().count();
-            if n > cols {
-                cols = n;
+        if cur > 0 {
+            rows = rows.wrapping_add(1);
+            if cur > cols {
+                cols = cur;
             }
         }
-        let mut grid: Vec<Vec<Tile>> = Vec::new();
-        let mut boxes: Vec<Vec<bool>> = Vec::new();
-        let mut player = (0usize, 0usize);
-        for (r, line) in lines.iter().enumerate() {
-            let bytes = line.as_bytes();
-            let mut grid_row: Vec<Tile> = Vec::new();
-            let mut box_row: Vec<bool> = Vec::new();
-            for c in 0..cols {
-                let ch = if c < bytes.len() { bytes[c] } else { b' ' };
+        let mut tiles: Vec<Tile> = Vec::new();
+        let mut boxes: Vec<bool> = Vec::new();
+        let mut player_row = 0usize;
+        let mut player_col = 0usize;
+        let mut r = 0usize;
+        let mut c = 0usize;
+        i = 0;
+        while i < bytes.len() {
+            let b = match bytes.get(i) {
+                Some(&x) => x,
+                None => 0,
+            };
+            if b == b'\n' {
+                while c < cols {
+                    tiles.push(Tile::Floor);
+                    boxes.push(false);
+                    c = c.wrapping_add(1);
+                }
+                r = r.wrapping_add(1);
+                c = 0;
+            } else {
                 let mut tile = Tile::Floor;
                 let mut has_box = false;
-                match ch {
-                    b'#' => tile = Tile::Wall,
-                    b'.' => tile = Tile::Goal,
-                    b'$' => has_box = true,
-                    b'*' => {
-                        tile = Tile::Goal;
-                        has_box = true;
-                    }
-                    b'@' => player = (r, c),
-                    b'+' => {
-                        tile = Tile::Goal;
-                        player = (r, c);
-                    }
-                    _ => {}
+                if b == b'#' {
+                    tile = Tile::Wall;
+                } else if b == b'.' {
+                    tile = Tile::Goal;
+                } else if b == b'$' {
+                    has_box = true;
+                } else if b == b'*' {
+                    tile = Tile::Goal;
+                    has_box = true;
+                } else if b == b'@' {
+                    player_row = r;
+                    player_col = c;
+                } else if b == b'+' {
+                    tile = Tile::Goal;
+                    player_row = r;
+                    player_col = c;
                 }
-                grid_row.push(tile);
-                box_row.push(has_box);
+                tiles.push(tile);
+                boxes.push(has_box);
+                c = c.wrapping_add(1);
             }
-            grid.push(grid_row);
-            boxes.push(box_row);
+            i = i.wrapping_add(1);
         }
-        State { grid, boxes, player, rows, cols, moves: 0, pushes: 0 }
+        if c > 0 {
+            // The last line has no trailing newline; rows already counted it.
+        }
+        State { tiles, boxes, player_row, player_col, rows, cols, moves: 0, pushes: 0 }
     }
 
-    fn in_bounds(&self, r: isize, c: isize) -> bool {
-        r >= 0 && c >= 0 && (r as usize) < self.rows && (c as usize) < self.cols
+    /// Flat index of an in-bounds cell.
+    fn index(&self, r: usize, c: usize) -> Option<usize> {
+        if r >= self.rows || c >= self.cols {
+            return None;
+        }
+        Some(r.wrapping_mul(self.cols).wrapping_add(c))
+    }
+
+    /// The cell one step from (r, c), if it is inside the board.
+    fn step(&self, r: usize, c: usize, dir: Dir) -> Option<(usize, usize)> {
+        match dir {
+            Dir::Up => match dec(r) {
+                Some(nr) => Some((nr, c)),
+                None => None,
+            },
+            Dir::Down => {
+                let nr = r.wrapping_add(1);
+                if nr < self.rows {
+                    Some((nr, c))
+                } else {
+                    None
+                }
+            }
+            Dir::Left => match dec(c) {
+                Some(nc) => Some((r, nc)),
+                None => None,
+            },
+            Dir::Right => {
+                let nc = c.wrapping_add(1);
+                if nc < self.cols {
+                    Some((r, nc))
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    fn is_wall(&self, idx: usize) -> bool {
+        match self.tiles.get(idx) {
+            Some(&Tile::Wall) => true,
+            _ => false,
+        }
+    }
+
+    fn has_box(&self, idx: usize) -> bool {
+        match self.boxes.get(idx) {
+            Some(&true) => true,
+            _ => false,
+        }
+    }
+
+    fn set_box(&mut self, idx: usize, value: bool) {
+        if let Some(slot) = self.boxes.get_mut(idx) {
+            *slot = value;
+        }
     }
 
     /// Try to walk (and maybe push a box) in `dir`. Returns true if the player moved.
     fn try_move(&mut self, dir: Dir) -> bool {
-        let (dr, dc): (isize, isize) = match dir {
-            Dir::Up => (-1, 0),
-            Dir::Down => (1, 0),
-            Dir::Left => (0, -1),
-            Dir::Right => (0, 1),
+        let r = self.player_row;
+        let c = self.player_col;
+        let (nr, nc) = match self.step(r, c, dir) {
+            Some(next) => next,
+            None => return false,
         };
-        let (pr, pc) = self.player;
-        let nr = pr as isize + dr;
-        let nc = pc as isize + dc;
-        if !self.in_bounds(nr, nc) {
+        let nidx = match self.index(nr, nc) {
+            Some(idx) => idx,
+            None => return false,
+        };
+        if self.is_wall(nidx) {
             return false;
         }
-        let nr = nr as usize;
-        let nc = nc as usize;
-        if self.grid[nr][nc] == Tile::Wall {
-            return false;
-        }
-        if self.boxes[nr][nc] {
-            let br = nr as isize + dr;
-            let bc = nc as isize + dc;
-            if !self.in_bounds(br, bc) {
+        if self.has_box(nidx) {
+            let (br, bc) = match self.step(nr, nc, dir) {
+                Some(next) => next,
+                None => return false,
+            };
+            let bidx = match self.index(br, bc) {
+                Some(idx) => idx,
+                None => return false,
+            };
+            if self.is_wall(bidx) || self.has_box(bidx) {
                 return false;
             }
-            let br = br as usize;
-            let bc = bc as usize;
-            if self.grid[br][bc] == Tile::Wall || self.boxes[br][bc] {
-                return false;
-            }
-            self.boxes[nr][nc] = false;
-            self.boxes[br][bc] = true;
-            self.pushes += 1;
+            self.set_box(nidx, false);
+            self.set_box(bidx, true);
+            self.pushes = self.pushes.wrapping_add(1);
         }
-        self.player = (nr, nc);
-        self.moves += 1;
+        self.player_row = nr;
+        self.player_col = nc;
+        self.moves = self.moves.wrapping_add(1);
         true
     }
 
     /// Every box stands on a goal.
     fn is_won(&self) -> bool {
-        for r in 0..self.rows {
-            for c in 0..self.cols {
-                if self.boxes[r][c] && self.grid[r][c] != Tile::Goal {
+        let mut i = 0usize;
+        while i < self.boxes.len() {
+            let boxed = match self.boxes.get(i) {
+                Some(&true) => true,
+                _ => false,
+            };
+            if boxed {
+                let on_goal = match self.tiles.get(i) {
+                    Some(&Tile::Goal) => true,
+                    _ => false,
+                };
+                if !on_goal {
                     return false;
                 }
             }
+            i = i.wrapping_add(1);
         }
         true
     }
@@ -196,36 +264,62 @@ impl State {
     /// The board as colored text.
     fn render(&self) -> String {
         let mut out = String::new();
-        for r in 0..self.rows {
-            for c in 0..self.cols {
-                let goal = self.grid[r][c] == Tile::Goal;
-                if self.grid[r][c] == Tile::Wall {
-                    out.push_str(WALL);
-                    out.push('#');
-                    out.push_str(RESET);
-                } else if self.player == (r, c) {
-                    out.push_str(PLAYER);
-                    out.push(if goal { '+' } else { '@' });
-                    out.push_str(RESET);
-                } else if self.boxes[r][c] {
-                    out.push_str(if goal { BOX_DONE } else { BOX });
-                    out.push(if goal { '*' } else { '$' });
-                    out.push_str(RESET);
-                } else if goal {
-                    out.push_str(GOAL);
-                    out.push('.');
-                    out.push_str(RESET);
-                } else {
-                    out.push(' ');
+        let mut r = 0usize;
+        while r < self.rows {
+            let mut c = 0usize;
+            while c < self.cols {
+                if let Some(idx) = self.index(r, c) {
+                    let wall = self.is_wall(idx);
+                    let goal = match self.tiles.get(idx) {
+                        Some(&Tile::Goal) => true,
+                        _ => false,
+                    };
+                    let boxed = self.has_box(idx);
+                    let player = r == self.player_row && c == self.player_col;
+                    if wall {
+                        out.push_str("\x1b[1;34m");
+                        out.push('#');
+                        out.push_str("\x1b[0m");
+                    } else if player {
+                        out.push_str("\x1b[1;36m");
+                        if goal {
+                            out.push('+');
+                        } else {
+                            out.push('@');
+                        }
+                        out.push_str("\x1b[0m");
+                    } else if boxed {
+                        if goal {
+                            out.push_str("\x1b[1;32m");
+                            out.push('*');
+                        } else {
+                            out.push_str("\x1b[1;33m");
+                            out.push('$');
+                        }
+                        out.push_str("\x1b[0m");
+                    } else if goal {
+                        out.push_str("\x1b[33m");
+                        out.push('.');
+                        out.push_str("\x1b[0m");
+                    } else {
+                        out.push(' ');
+                    }
                 }
+                c = c.wrapping_add(1);
             }
             out.push('\n');
+            r = r.wrapping_add(1);
         }
         out
     }
 }
 
+fn level_count() -> usize {
+    5
+}
+
 /// A level plus its undo history.
+#[derive(Drop)]
 struct Game {
     level: usize,
     state: State,
@@ -234,11 +328,12 @@ struct Game {
 
 impl Game {
     fn new(level: usize) -> Game {
-        Game { level, state: State::parse(LEVELS[level]), history: Vec::new() }
+        let state = State::parse(level_text(level));
+        Game { level, state, history: Vec::new() }
     }
 
     fn reset(&mut self) {
-        self.state = State::parse(LEVELS[self.level]);
+        self.state = State::parse(level_text(self.level));
         self.history.clear();
     }
 
@@ -262,19 +357,21 @@ impl Game {
     }
 
     fn undo(&mut self) -> bool {
-        if let Some(prev) = self.history.pop() {
-            self.state = prev;
-            true
-        } else {
-            false
+        match self.history.pop() {
+            Some(prev) => {
+                self.state = prev;
+                true
+            }
+            None => false,
         }
     }
 }
 
+#[unconfined]
 fn print_banner() {
     println!();
     println!("  ============================================");
-    println!("   Sokoban  -  a Rattle demo (Rust dialect)");
+    println!("   Sokoban  -  plain Rattle edition");
     println!("  ============================================");
     println!("  Push every box ($) onto a goal (.).");
     println!("  A box on a goal shows as *; the player is @.");
@@ -283,6 +380,7 @@ fn print_banner() {
     println!();
 }
 
+#[unconfined]
 fn print_help() {
     println!();
     println!("  Controls:");
@@ -294,19 +392,34 @@ fn print_help() {
     println!();
 }
 
+#[unconfined]
 fn show(game: &Game) {
     println!();
-    println!("  Level {}/{}   moves {}   pushes {}", game.level + 1, LEVELS.len(), game.state.moves, game.state.pushes);
+    println!(
+        "  Level {}/{}   moves {}   pushes {}",
+        game.level.wrapping_add(1),
+        level_count(),
+        game.state.moves,
+        game.state.pushes
+    );
     print!("{}", game.state.render());
     if game.state.is_won() {
-        if game.level + 1 == LEVELS.len() {
-            println!("  *** You solved all {} levels! ***  [p] previous  [r] replay  [q] quit", LEVELS.len());
+        if game.level.wrapping_add(1) == level_count() {
+            println!(
+                "  *** You solved all {} levels! ***  [p] previous  [r] replay  [q] quit",
+                level_count()
+            );
         } else {
-            println!("  *** Level {} solved in {} moves! ***  [n] next  [r] retry  [u] undo  [q] quit", game.level + 1, game.state.moves);
+            println!(
+                "  *** Level {} solved in {} moves! ***  [n] next  [r] retry  [u] undo  [q] quit",
+                game.level.wrapping_add(1),
+                game.state.moves
+            );
         }
     }
 }
 
+#[unconfined]
 fn do_move(game: &mut Game, dir: Dir) {
     if game.state.is_won() {
         println!();
@@ -321,39 +434,49 @@ fn do_move(game: &mut Game, dir: Dir) {
     }
 }
 
+#[unconfined]
 fn run() -> u8 {
     let mut game = Game::new(0);
     print_banner();
     show(&game);
-    let mut buf = [0u8; 64];
-    let mut esc = 0u8;
+    let mut line = String::new();
     loop {
-        let n = match io::read(0, &mut buf) {
+        line.clear();
+        let count = match io::stdin().read_line(&mut line) {
             Ok(n) => n,
             Err(_) => 0,
         };
-        if n == 0 {
+        if count == 0 {
             break;
         }
+        let bytes = line.as_bytes();
+        let mut i = 0usize;
         let mut quit = false;
-        for i in 0..n {
-            let b = buf[i];
-            if esc > 0 {
-                if esc == 1 {
-                    if b == b'[' {
-                        esc = 2;
-                    } else {
-                        esc = 0;
-                    }
-                } else {
-                    esc = 0;
-                    match b {
+        while i < bytes.len() {
+            let b = match bytes.get(i) {
+                Some(&b) => b,
+                None => 0,
+            };
+            if b == 0x1b {
+                let b1 = match bytes.get(i.wrapping_add(1)) {
+                    Some(&x) => x,
+                    None => 0,
+                };
+                let b2 = match bytes.get(i.wrapping_add(2)) {
+                    Some(&x) => x,
+                    None => 0,
+                };
+                if b1 == b'[' {
+                    match b2 {
                         b'A' => do_move(&mut game, Dir::Up),
                         b'B' => do_move(&mut game, Dir::Down),
                         b'C' => do_move(&mut game, Dir::Right),
                         b'D' => do_move(&mut game, Dir::Left),
                         _ => {}
                     }
+                    i = i.wrapping_add(3);
+                } else {
+                    i = i.wrapping_add(1);
                 }
                 continue;
             }
@@ -374,8 +497,8 @@ fn run() -> u8 {
                     show(&game);
                 }
                 b'n' | b'N' => {
-                    if game.level + 1 < LEVELS.len() {
-                        let next = game.level + 1;
+                    if game.level.wrapping_add(1) < level_count() {
+                        let next = game.level.wrapping_add(1);
                         game.load(next);
                         show(&game);
                     } else {
@@ -385,7 +508,7 @@ fn run() -> u8 {
                 }
                 b'p' | b'P' => {
                     if game.level > 0 {
-                        let prev = game.level - 1;
+                        let prev = game.level.wrapping_sub(1);
                         game.load(prev);
                         show(&game);
                     } else {
@@ -395,7 +518,6 @@ fn run() -> u8 {
                 }
                 b'h' | b'H' | b'?' => print_help(),
                 b'q' | b'Q' => quit = true,
-                0x1b => esc = 1,
                 b'\r' | b'\n' | b' ' | b'\t' => {}
                 _ => {
                     println!();
@@ -405,6 +527,7 @@ fn run() -> u8 {
             if quit {
                 break;
             }
+            i = i.wrapping_add(1);
         }
         if quit {
             break;
@@ -415,6 +538,7 @@ fn run() -> u8 {
     0
 }
 
+#[unconfined]
 fn main() -> u8 {
     run()
 }

@@ -11,7 +11,7 @@
 | `05_antt_bag/bag.antt` | `antt/README.md` Example | AnTT 文档示例 | 展示 an TT 的 HIT（高阶归纳类型）：无序 `Bag` 与 `sum` 的路径构造 | 文档示例，未单独 `antt check` |
 | `06_unsafe_operations/` | `rattle/tests/programs/operations/` 的 `src/main.rt`、`proofs/Lib.antt` | 验证 unsafe 的完整测试程序 | 展示 `unsafe` 不是关闭验证，而是交给分离逻辑手写证明 | 仓库测试（BY_HAND 引用）；本机未跑 |
 | `07_vec_at/vec_at.rt` | 根 `README.md` 与 `tests/programs/vec/vec/src/lib.rt` 片段 | 片段 | 展示 `requires` 证明下标在界内、运行时无边界检查 | 仓库 README 引用；本机未跑 |
-| `09_sokoban/` | 本报告配套原创（Rattle Rust 方言，单文件 `src/main.rt`） | 完整可构建/可玩的终端推箱子：5 关、撤销/重开、上下关、方向键、彩色终端画面 | 视频可选彩蛋：用 Rattle 写一个可玩游戏，并用 `--prove` 拿到安全 verdict | 已在 macOS 社区移植版实测 `--prove` 通过（`phase prove 27.0 s`，verdict holds），5 关脚本通关；见该目录 `README.md` |
+| `09_sokoban/` | 本报告配套原创（**普通 Rattle**，非 Rust 方言；`src/main.rt` + `proofs/Lib.antt`） | 完整可构建/可玩的终端推箱子：5 关、撤销/重开、上下关、方向键、彩色终端画面；`dec` 带 `ensures` 契约与手写 AnTT 证明 | 视频可选彩蛋：用普通 Rattle 写一个可玩游戏，展示 `--prove` 通过、改错被 `grind_qf` 拒绝 | 已在 macOS 社区移植版实测 `--prove` 通过（`phase prove 26.3 s`，verdict holds）、改错 exit 5、5 关脚本通关；见该目录 `README.md` |
 
 ## 真实验证时怎么放进仓库
 
@@ -41,6 +41,7 @@
   bash rattle/tools/rattle-mac/build.sh sokoban.crates --prove -o sokoban
   ./sokoban
   ```
+  拒绝演示：把 `dec` 的 `Some(n - 1)` 改成 `Some(n - 2)` 再 `--prove`，`grind_qf` 报错、`build.sh` exit 5、不生成可执行文件。
 
 ## 已知限制
 
