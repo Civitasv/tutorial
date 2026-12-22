@@ -1,0 +1,87 @@
+
+  ============================================
+   Sokoban  -  plain Rattle edition
+  ============================================
+  Push every box ($) onto a goal (.).
+  A box on a goal shows as *; the player is @.
+  Move: w/a/s/d or arrow keys   Undo: u   Restart: r
+  Next/prev level: n/p          Help: h   Quit: q
+
+
+  Level 1/5   moves 0   pushes 0
+#########
+#       #
+#   .   #
+#   $   #
+#   @   #
+#       #
+#########
+
+  Controls:
+    w a s d  or arrow up/down/left/right : move or push a box
+    u : undo one move
+    r : restart this level
+    n : next level        p : previous level
+    h : this help         q : quit
+
+
+  Level 1/5   moves 1   pushes 0
+#########
+#       #
+#   .   #
+#   $   #
+#       #
+#   @   #
+#########
+
+  (blocked)
+
+  Level 1/5   moves 0   pushes 0
+#########
+#       #
+#   .   #
+#   $   #
+#   @   #
+#       #
+#########
+
+  Level 1/5   moves 0   pushes 0
+#########
+#       #
+#   .   #
+#   $   #
+#   @   #
+#       #
+#########
+
+  Level 2/5   moves 0   pushes 0
+#########
+#       #
+#  . .  #
+#  $ $  #
+#   @   #
+#       #
+#########
+
+  Level 1/5   moves 0   pushes 0
+#########
+#       #
+#   .   #
+#   $   #
+#   @   #
+#       #
+#########
+
+  Level 1/5   moves 1   pushes 1
+#########
+#       #
+#   *   #
+#   @   #
+#       #
+#       #
+#########
+  *** Level 1 solved in 1 moves! ***  [n] next  [r] retry  [u] undo  [q] quit
+
+  (unknown key; press h for help)
+
+  Thanks for playing Sokoban in Rattle!

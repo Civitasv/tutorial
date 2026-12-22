@@ -1,8 +1,7 @@
 //! Sokoban - a small terminal puzzle game written in plain Rattle
 //! (no Rust dialect): linear types, checked operators and AnTT proofs.
 //!
-//! Build (proved verdict):
-//!   rattle-mac sokoban.crates --prove -o sokoban
+//! Build (proved verdict): see README.md for macOS and Linux instructions.
 //! Play:
 //!   ./sokoban
 //!
@@ -10,8 +9,10 @@
 //! level, h help, q quit.
 
 use std::io;
+use std::marker::Model;
 
 /// One less, unless the coordinate is already zero.
+#[total]
 fn dec(n: usize) -> Option<usize>
     ensures { specs.Decrements n result }
 {
@@ -22,6 +23,7 @@ fn dec(n: usize) -> Option<usize>
     }
 }
 
+#[total]
 fn level_text(level: usize) -> &'static str {
     match level {
         0 => "#########\n#       #\n#   .   #\n#   $   #\n#   @   #\n#       #\n#########",
@@ -60,10 +62,18 @@ struct State {
     pushes: usize,
 }
 
+impl Model for State {
+    ghost Value = { specs.StateView };
+    ghost State = { λ tiles boxes player_row player_col rows cols moves pushes. specs.state-view player_row player_col rows cols moves pushes };
+}
+
 impl State {
     /// Parse an ASCII level: '#' wall, '.' goal, '$' box, '*' box on goal,
     /// '@' player, '+' player on goal, ' ' floor.
-    fn parse(text: &str) -> State {
+    #[never_panics]
+    fn parse(text: &str) -> State
+        ensures { result.moves ≡ 0 × result.pushes ≡ 0 }
+    {
         let bytes = text.as_bytes();
         let mut rows = 0usize;
         let mut cols = 0usize;
@@ -75,18 +85,18 @@ impl State {
                 None => 0,
             };
             if b == b'\n' {
-                rows = rows.wrapping_add(1);
+                rows = rows.saturating_add(1);
                 if cur > cols {
                     cols = cur;
                 }
                 cur = 0;
             } else {
-                cur = cur.wrapping_add(1);
+                cur = cur.saturating_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if cur > 0 {
-            rows = rows.wrapping_add(1);
+            rows = rows.saturating_add(1);
             if cur > cols {
                 cols = cur;
             }
@@ -107,9 +117,9 @@ impl State {
                 while c < cols {
                     tiles.push(Tile::Floor);
                     boxes.push(false);
-                    c = c.wrapping_add(1);
+                    c += 1;
                 }
-                r = r.wrapping_add(1);
+                r = r.saturating_add(1);
                 c = 0;
             } else {
                 let mut tile = Tile::Floor;
@@ -133,54 +143,54 @@ impl State {
                 }
                 tiles.push(tile);
                 boxes.push(has_box);
-                c = c.wrapping_add(1);
+                c = c.saturating_add(1);
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if c > 0 {
-            // The last line has no trailing newline; rows already counted it.
+            // Pad the last line when the text ends without a newline.
+            while c < cols {
+                tiles.push(Tile::Floor);
+                boxes.push(false);
+                c += 1;
+            }
         }
         State { tiles, boxes, player_row, player_col, rows, cols, moves: 0, pushes: 0 }
     }
 
     /// Flat index of an in-bounds cell.
+    #[total]
     fn index(&self, r: usize, c: usize) -> Option<usize> {
         if r >= self.rows || c >= self.cols {
             return None;
         }
-        Some(r.wrapping_mul(self.cols).wrapping_add(c))
+        r.checked_mul(self.cols)?.checked_add(c)
     }
 
     /// The cell one step from (r, c), if it is inside the board.
+    #[total]
     fn step(&self, r: usize, c: usize, dir: Dir) -> Option<(usize, usize)> {
         match dir {
             Dir::Up => match dec(r) {
                 Some(nr) => Some((nr, c)),
                 None => None,
             },
-            Dir::Down => {
-                let nr = r.wrapping_add(1);
-                if nr < self.rows {
-                    Some((nr, c))
-                } else {
-                    None
-                }
-            }
+            Dir::Down => match r.checked_add(1) {
+                Some(nr) => if nr < self.rows { Some((nr, c)) } else { None },
+                None => None,
+            },
             Dir::Left => match dec(c) {
                 Some(nc) => Some((r, nc)),
                 None => None,
             },
-            Dir::Right => {
-                let nc = c.wrapping_add(1);
-                if nc < self.cols {
-                    Some((r, nc))
-                } else {
-                    None
-                }
-            }
+            Dir::Right => match c.checked_add(1) {
+                Some(nc) => if nc < self.cols { Some((r, nc)) } else { None },
+                None => None,
+            },
         }
     }
 
+    #[total]
     fn is_wall(&self, idx: usize) -> bool {
         match self.tiles.get(idx) {
             Some(&Tile::Wall) => true,
@@ -188,6 +198,7 @@ impl State {
         }
     }
 
+    #[total]
     fn has_box(&self, idx: usize) -> bool {
         match self.boxes.get(idx) {
             Some(&true) => true,
@@ -195,6 +206,7 @@ impl State {
         }
     }
 
+    #[total]
     fn set_box(&mut self, idx: usize, value: bool) {
         if let Some(slot) = self.boxes.get_mut(idx) {
             *slot = value;
@@ -202,7 +214,10 @@ impl State {
     }
 
     /// Try to walk (and maybe push a box) in `dir`. Returns true if the player moved.
-    fn try_move(&mut self, dir: Dir) -> bool {
+    #[total]
+    fn try_move(&mut self, dir: Dir) -> bool
+        ensures blocked { result ≡ false → self.new ≡ self.old }
+    {
         let r = self.player_row;
         let c = self.player_col;
         let (nr, nc) = match self.step(r, c, dir) {
@@ -230,23 +245,26 @@ impl State {
             }
             self.set_box(nidx, false);
             self.set_box(bidx, true);
-            self.pushes = self.pushes.wrapping_add(1);
+            self.pushes = self.pushes.saturating_add(1);
         }
         self.player_row = nr;
         self.player_col = nc;
-        self.moves = self.moves.wrapping_add(1);
+        self.moves = self.moves.saturating_add(1);
         true
     }
 
     /// Every box stands on a goal.
+    #[never_panics]
     fn is_won(&self) -> bool {
         let mut i = 0usize;
+        let mut any_box = false;
         while i < self.boxes.len() {
             let boxed = match self.boxes.get(i) {
                 Some(&true) => true,
                 _ => false,
             };
             if boxed {
+                any_box = true;
                 let on_goal = match self.tiles.get(i) {
                     Some(&Tile::Goal) => true,
                     _ => false,
@@ -255,12 +273,13 @@ impl State {
                     return false;
                 }
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
-        true
+        any_box
     }
 
     /// The board as colored text.
+    #[never_panics]
     fn render(&self) -> String {
         let mut out = String::new();
         let mut r = 0usize;
@@ -304,15 +323,16 @@ impl State {
                         out.push(' ');
                     }
                 }
-                c = c.wrapping_add(1);
+                c += 1;
             }
             out.push('\n');
-            r = r.wrapping_add(1);
+            r += 1;
         }
         out
     }
 }
 
+#[total]
 fn level_count() -> usize {
     5
 }
@@ -325,24 +345,44 @@ struct Game {
     history: Vec<State>,
 }
 
+impl Model for Game {
+    ghost Value = { specs.GameView };
+    ghost Game = { λ level state history. specs.game-view level state };
+}
+
 impl Game {
-    fn new(level: usize) -> Game {
+    #[never_panics]
+    fn new(level: usize) -> Game
+        ensures { result.state.moves ≡ 0 × result.state.pushes ≡ 0 }
+    {
         let state = State::parse(level_text(level));
         Game { level, state, history: Vec::new() }
     }
 
-    fn reset(&mut self) {
+    #[never_panics]
+    fn reset(&mut self)
+        ensures { self.new.state.moves ≡ 0 × self.new.state.pushes ≡ 0 }
+    {
         self.state = State::parse(level_text(self.level));
         self.history.clear();
     }
 
-    fn load(&mut self, level: usize) {
+    #[never_panics]
+    fn load(&mut self, level: usize)
+        ensures {
+            self.new.state.moves ≡ 0
+            × self.new.state.pushes ≡ 0
+        }
+    {
         self.level = level;
         self.reset();
     }
 
     /// Move one step; returns true if the player actually moved.
-    fn attempt(&mut self, dir: Dir) -> bool {
+    #[never_panics]
+    fn attempt(&mut self, dir: Dir) -> bool
+        ensures blocked { result ≡ false → self.new ≡ self.old }
+    {
         if self.state.is_won() {
             return false;
         }
@@ -355,7 +395,10 @@ impl Game {
         }
     }
 
-    fn undo(&mut self) -> bool {
+    #[never_panics]
+    fn undo(&mut self) -> bool
+        ensures failed { result ≡ false → self.new ≡ self.old }
+    {
         match self.history.pop() {
             Some(prev) => {
                 self.state = prev;
@@ -396,14 +439,14 @@ fn show(game: &Game) {
     println!();
     println!(
         "  Level {}/{}   moves {}   pushes {}",
-        game.level.wrapping_add(1),
+        game.level.saturating_add(1),
         level_count(),
         game.state.moves,
         game.state.pushes
     );
     print!("{}", game.state.render());
     if game.state.is_won() {
-        if game.level.wrapping_add(1) == level_count() {
+        if game.level.saturating_add(1) == level_count() {
             println!(
                 "  *** You solved all {} levels! ***  [p] previous  [r] replay  [q] quit",
                 level_count()
@@ -411,7 +454,7 @@ fn show(game: &Game) {
         } else {
             println!(
                 "  *** Level {} solved in {} moves! ***  [n] next  [r] retry  [u] undo  [q] quit",
-                game.level.wrapping_add(1),
+                game.level.saturating_add(1),
                 game.state.moves
             );
         }
@@ -457,11 +500,11 @@ fn run() -> u8 {
                 None => 0,
             };
             if b == 0x1b {
-                let b1 = match bytes.get(i.wrapping_add(1)) {
+                let b1 = match bytes.get(i.saturating_add(1)) {
                     Some(&x) => x,
                     None => 0,
                 };
-                let b2 = match bytes.get(i.wrapping_add(2)) {
+                let b2 = match bytes.get(i.saturating_add(2)) {
                     Some(&x) => x,
                     None => 0,
                 };
@@ -473,9 +516,9 @@ fn run() -> u8 {
                         b'D' => do_move(&mut game, Dir::Left),
                         _ => {}
                     }
-                    i = i.wrapping_add(3);
+                    i = i.saturating_add(3);
                 } else {
-                    i = i.wrapping_add(1);
+                    i += 1;
                 }
                 continue;
             }
@@ -496,18 +539,25 @@ fn run() -> u8 {
                     show(&game);
                 }
                 b'n' | b'N' => {
-                    if game.level.wrapping_add(1) < level_count() {
-                        let next = game.level.wrapping_add(1);
-                        game.load(next);
-                        show(&game);
-                    } else {
-                        println!();
-                        println!("  (already at the last level)");
+                    match game.level.checked_add(1) {
+                        Some(next) => {
+                            if next < level_count() {
+                                game.load(next);
+                                show(&game);
+                            } else {
+                                println!();
+                                println!("  (already at the last level)");
+                            }
+                        }
+                        None => {
+                            println!();
+                            println!("  (already at the last level)");
+                        }
                     }
                 }
                 b'p' | b'P' => {
                     if game.level > 0 {
-                        let prev = game.level.wrapping_sub(1);
+                        let prev = game.level - 1;
                         game.load(prev);
                         show(&game);
                     } else {
@@ -526,7 +576,7 @@ fn run() -> u8 {
             if quit {
                 break;
             }
-            i = i.wrapping_add(1);
+            i += 1;
         }
         if quit {
             break;

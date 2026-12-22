@@ -7,3 +7,23 @@ from std.Path use ◌≡◌
 -- `dec n` is `none` at zero, and `some (n - 1)` above zero.
 abbrev pub Decrements : (n : ℕ) → Option ℕ → Type 0
 Decrements n result = (n ≡ 0 → result ≡ none) × (0 < n → result ≡ some (n - 1))
+
+-- The part of a game state that contracts speak about.
+pub record StateView : Type 0 where
+  pub row : ℕ
+  pub col : ℕ
+  pub rows : ℕ
+  pub cols : ℕ
+  pub moves : ℕ
+  pub pushes : ℕ
+
+abbrev pub state-view : (row col rows cols moves pushes : ℕ) → StateView
+state-view row col rows cols moves pushes =
+  record { row = row; col = col; rows = rows; cols = cols; moves = moves; pushes = pushes }
+
+pub record GameView : Type 0 where
+  pub level : ℕ
+  pub state : StateView
+
+abbrev pub game-view : (lvl : ℕ) → StateView → GameView
+game-view lvl state = record { level = lvl; state = state }

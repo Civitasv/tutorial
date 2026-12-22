@@ -1,18 +1,26 @@
-rattle-mac: rattle /Users/civitasv/.orca/bots/rattle/rattle-work/prefix/bin/rattle (sha256 5b3a72f703b4e45b), work /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/sokoban.build
-rattle-mac: program sokoban: 8 Rattle crates, 0 Rust, 0 C
-rattle-mac: phase prove 16.3 s (/Users/civitasv/.orca/bots/rattle/rattle-work/src/rattle/tools/prove/rattle-prove exit 1; /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/sokoban.build/prove.log)
- --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:8:33
-  |
-8 | dec-overflow_sub-result known = grind_qf
-  |                                 ^^^^^^^^
+# Mutation: dec returns Some(n - 2)\n# Command: cd /workspace/rattle/rattle && bazel build //tests/sokoban_demo:sokoban\n# Exit code: 1\nComputing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: target //tests/sokoban_demo:sokoban (0 packages loaded, 0 targets configured)
+Analyzing: target //tests/sokoban_demo:sokoban (0 packages loaded, 0 targets configured)
+
+INFO: Analyzed target //tests/sokoban_demo:sokoban (0 packages loaded, 0 targets configured).
+ERROR: /workspace/rattle/rattle/tests/sokoban_demo/BUILD.bazel:3:14: Checking the theorem of //tests/sokoban_demo:sokoban failed: (Exit 1): rattle failed: error executing RattleTheorem command (from _binary rule target //tests/sokoban_demo:sokoban) bazel-out/k8-fastbuild/bin/rattle theorem --crate-name sokoban --output bazel-out/k8-fastbuild/bin/tests/sokoban_demo/sokoban.theorem --threads 12 --logic-hashes ... (remaining 109 arguments skipped)
+
+Use --sandbox_debug to see verbose messages from the sandbox and retain the sandbox build root for debugging
+error: list a hypothesis at its arguments, write the step by hand, or call `grind` — `grind_qf` finds no proof, but the goal may hold
+  --> tests/sokoban_demo/proofs/Lib.antt:10:33
+   |
+10 | dec-overflow_sub-result known = grind_qf
+   |                                 ^^^^^^^^
       it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread. Outside that: `Target`. By the other facts alone, the goal fails, where it asks for `2 ≤ known.args.n`, at `known.args.n` = `1`, `known.target.pointer_size` = `bits32`, `word_bytes known.target` = `4`, `256 ^ word_bytes known.target` = `4294967296`, `2 ^ usize_bits` = `4294967296`
       these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`
       (to paste this, add: from RattleGenerated.Prelude use usize_bits, ◌^◌, ◌≤◌; from RattleLanguage.Target use Target, bits32, word_bytes)
 
 error: list a hypothesis at its arguments, write the step by hand, or call `grind` — `grind_qf` finds no proof, but the goal may hold
-  --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:11:21
+  --> tests/sokoban_demo/proofs/Lib.antt:13:21
    |
-11 | dec-returns known = grind_qf
+13 | dec-returns known = grind_qf
    |                     ^^^^^^^^
       it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread. Outside that: `Target`, `(this-field-0 : ℕ) → Equal {𝓁} (option-Option-Value ℕ) known.if-n-eq0.value (option-Option-make-Some {𝓁} ℕ this-field-0) → this-field-0 < address_space known.target`.
       By the other facts alone, the goal fails, where it asks for `Path ℕ (known.args.n - 2) (known.args.n - 1)`, at `known.args.n - 1` = `1`, `known.args.n - 2` = `0`, `known.args.n` = `2`, `known.if-n-eq0.value` = `some (known.args.n - 2)`, `known.target.pointer_size` = `bits32`, `word_bytes known.target` = `4`, `256 ^ word_bytes known.target` = `4294967296`, `2 ^ usize_bits` = `4294967296`
@@ -20,4 +28,9 @@ error: list a hypothesis at its arguments, write the step by hand, or call `grin
       (to paste this, add: from Rattle.core.contracts use option-Option-make-Some; from Rattle.core.crate.declarations use option-Option-Value; from RattleGenerated.Prelude use usize_bits, ℕ, ◌-◌, ◌<◌, ◌^◌; from RattleLanguage.Target use Target, address_space, bits32, word_bytes; from RattleTyping.Proofs.Citations use Equal; from std.Option use some)
 
 found 2 errors
-rattle-prove: the theorem step of sokoban failed (exit 1)
+INFO: Found 1 target...
+Target //tests/sokoban_demo:sokoban failed to build
+Use --verbose_failures to see the command lines of failed build steps.
+INFO: Elapsed time: 2.190s, Critical Path: 1.72s
+INFO: 4 processes: 2 internal, 2 linux-sandbox.
+ERROR: Build did NOT complete successfully
