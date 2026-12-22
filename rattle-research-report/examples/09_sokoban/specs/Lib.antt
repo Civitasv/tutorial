@@ -1,0 +1,9 @@
+-- Named specifications used by the Sokoban game's contracts.
+
+from Prim.Native.Nat use ℕ, ◌<◌, ◌-◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+-- `dec n` is `none` at zero, and `some (n - 1)` above zero.
+abbrev pub Decrements : (n : ℕ) → Option ℕ → Type 0
+Decrements n result = (n ≡ 0 → result ≡ none) × (0 < n → result ≡ some (n - 1))

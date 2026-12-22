@@ -281,7 +281,7 @@ app   app/src/main.rt std mylib
    ./sokoban/sokoban          # w/a/s/d 或方向键移动，u 撤销，r 重开，n/p 切换关卡，q 退出
    printf 'w\nn\nawsddw\nn\nsaawsddddw\nn\ndwdwasasaw\nn\naawwssddddwwaaawwaasddaassdw\nn\nq\n' | ./sokoban/sokoban
    ```
-   实测：`phase prove 26.3 s`、verdict 通过；脚本通关 5 关（1/6/10/10/28 步）。口播点：这是**普通 Rattle**，不是 Rust 方言：线性类型、无运行时检查的运算符、带 `ensures` 契约的 `dec` 与手写 AnTT 证明（`grind_qf` 证明减法不下溢与返回契约）；把 `dec` 改成 `Some(n - 2)` 后 `grind_qf` 直接拒绝、`build.sh` exit 5 且不生成可执行文件。
+   实测：`phase prove 26.5 s`、verdict 通过；脚本通关 5 关（1/6/10/10/28 步）。口播点：这是**普通 Rattle**，不是 Rust 方言：线性类型、无运行时检查的运算符、`specs/Lib.antt` 命名规范（`specs.Decrements n result`）、`dec` 的 `ensures { specs.Decrements n result }` 契约与 `proofs/Lib.antt` 手写 AnTT 证明（`grind_qf` 证明减法不下溢与返回契约）；把 `dec` 改成 `Some(n - 2)` 后 `grind_qf` 直接拒绝、`build.sh` exit 5 且不生成可执行文件。
 
 ### A. 若已有完成自举的编译器（推荐录制）
 

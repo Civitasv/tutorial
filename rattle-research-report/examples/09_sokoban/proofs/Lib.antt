@@ -3,13 +3,9 @@ mod proofs ⦃this_target : ThisTarget⦄ where
 
 from Rattle.sokoban.crate.needs use dec-overflow_sub-result-goal
 from Rattle.sokoban.crate.needs use dec-returns-goal
-from Rattle.sokoban.crate.needs use dec-returns-clause-unnamed-2-goal
 
 pub dec-overflow_sub-result {𝓁} : dec-overflow_sub-result-goal {𝓁}
 dec-overflow_sub-result known = grind_qf
 
 pub dec-returns {𝓁} : dec-returns-goal {𝓁}
 dec-returns known = grind_qf
-
-pub dec-returns-clause-unnamed-2 {𝓁} : dec-returns-clause-unnamed-2-goal {𝓁}
-dec-returns-clause-unnamed-2 known = grind_qf

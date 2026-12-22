@@ -13,8 +13,7 @@ use std::io;
 
 /// One less, unless the coordinate is already zero.
 fn dec(n: usize) -> Option<usize>
-    ensures { n ≡ 0 → result ≡ None }
-    ensures { n > 0 → result ≡ Some (n - 1) }
+    ensures { specs.Decrements n result }
 {
     if n == 0 {
         None

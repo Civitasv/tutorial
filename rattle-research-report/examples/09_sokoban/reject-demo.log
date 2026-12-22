@@ -1,19 +1,19 @@
 rattle-mac: rattle /Users/civitasv/.orca/bots/rattle/rattle-work/prefix/bin/rattle (sha256 5b3a72f703b4e45b), work /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/sokoban.build
 rattle-mac: program sokoban: 8 Rattle crates, 0 Rust, 0 C
 rattle-mac: phase prove 16.3 s (/Users/civitasv/.orca/bots/rattle/rattle-work/src/rattle/tools/prove/rattle-prove exit 1; /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/sokoban.build/prove.log)
- --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:9:33
+ --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:8:33
   |
-9 | dec-overflow_sub-result known = grind_qf
+8 | dec-overflow_sub-result known = grind_qf
   |                                 ^^^^^^^^
       it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread. Outside that: `Target`. By the other facts alone, the goal fails, where it asks for `2 ≤ known.args.n`, at `known.args.n` = `1`, `known.target.pointer_size` = `bits32`, `word_bytes known.target` = `4`, `256 ^ word_bytes known.target` = `4294967296`, `2 ^ usize_bits` = `4294967296`
       these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`
       (to paste this, add: from RattleGenerated.Prelude use usize_bits, ◌^◌, ◌≤◌; from RattleLanguage.Target use Target, bits32, word_bytes)
 
 error: list a hypothesis at its arguments, write the step by hand, or call `grind` — `grind_qf` finds no proof, but the goal may hold
-  --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:15:38
+  --> /Users/civitasv/.orca/bots/rattle/rattle-work/demo/sokoban-reject/proofs/Lib.antt:11:21
    |
-15 | dec-returns-clause-unnamed-2 known = grind_qf
-   |                                      ^^^^^^^^
+11 | dec-returns known = grind_qf
+   |                     ^^^^^^^^
       it decides only first-order, simply typed facts and goals, and leaves a slow value far down in a list unread. Outside that: `Target`, `(this-field-0 : ℕ) → Equal {𝓁} (option-Option-Value ℕ) known.if-n-eq0.value (option-Option-make-Some {𝓁} ℕ this-field-0) → this-field-0 < address_space known.target`.
       By the other facts alone, the goal fails, where it asks for `Path ℕ (known.args.n - 2) (known.args.n - 1)`, at `known.args.n - 1` = `1`, `known.args.n - 2` = `0`, `known.args.n` = `2`, `known.if-n-eq0.value` = `some (known.args.n - 2)`, `known.target.pointer_size` = `bits32`, `word_bytes known.target` = `4`, `256 ^ word_bytes known.target` = `4294967296`, `2 ^ usize_bits` = `4294967296`
       these don't unfold here, and an `unfolding` line may name them: `RattleSpecs.ThisTarget.usize_bits`

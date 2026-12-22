@@ -4,7 +4,7 @@
 
 - 语言/编译器：社区移植版 Rattle `punnerud/rattle-macos`（release `rattle-native-aarch64-macos-2026-12-20`，**非 Anthropic 官方产物**）
 - 证明范围：`--prove` 检查程序 MIR，verdict holds；ARM64 代码生成器/链接器/运行时仍为 trusted
-- 本工程：`src/main.rt` 源码 + `proofs/Lib.antt` 手写证明 + `sokoban.crates` 清单
+- 本工程：`src/main.rt` 源码 + `specs/Lib.antt` 命名规范 + `proofs/Lib.antt` 手写证明 + `sokoban.crates` 清单
 
 ## 玩法
 
@@ -41,13 +41,12 @@ bash src/rattle/tools/rattle-mac/build.sh sokoban/sokoban.crates --prove -o soko
 
 - **线性类型**：自定义类型按 Rattle 规则标注 `#[derive(Clone, Copy)]`（`Tile`/`Dir`）或 `#[derive(Clone, Drop)]`（`State`）/`#[derive(Drop)]`（`Game`）；`Vec`/`String` 等库类型正常析构。
 - **运算符无运行时检查**：下标与整数运算在普通 Rattle 里都会产生证明义务。为把证明负担压到最小，代码大部分用 `.get()`/`.get_mut()` 取 `Option`、用 `wrapping_add`/`wrapping_sub`/`wrapping_mul` 做坐标与计数增量（不需要证明不溢出）；这样安全 verdict 由编译器生成的证明义务自动通过。
-- **契约 + 手写 AnTT 证明**：真正用普通运算符的辅助函数带契约，并在 `proofs/Lib.antt` 里手写证明：
+- **契约 + `specs/` 命名规范 + 手写 AnTT 证明**：真正用普通运算符的辅助函数带契约；契约引用的谓词放在 `specs/Lib.antt`（AnTT 定义），证明放在 `proofs/Lib.antt`：
 
 ```rust
 /// One less, unless the coordinate is already zero.
 fn dec(n: usize) -> Option<usize>
-    ensures { n ≡ 0 → result ≡ None }
-    ensures { n > 0 → result ≡ Some (n - 1) }
+    ensures { specs.Decrements n result }
 {
     if n == 0 {
         None
@@ -57,7 +56,21 @@ fn dec(n: usize) -> Option<usize>
 }
 ```
 
-对应 `proofs/Lib.antt` 用 `grind_qf` 证明三个目标：减法不下溢（`1 ≤ n`）、以及两个分支的 `ensures` 返回契约。`step` 的向上/向左移动直接调用 `dec`。
+`specs/Lib.antt`（契约用的命名谓词）：
+
+```antt
+-- Named specifications used by the Sokoban game's contracts.
+
+from Prim.Native.Nat use ℕ, ◌<◌, ◌-◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+-- `dec n` is `none` at zero, and `some (n - 1)` above zero.
+abbrev pub Decrements : (n : ℕ) → Option ℕ → Type 0
+Decrements n result = (n ≡ 0 → result ≡ none) × (0 < n → result ≡ some (n - 1))
+```
+
+`proofs/Lib.antt` 用 `grind_qf` 证明两个目标：减法不下溢（`dec-overflow_sub-result`，即 `1 ≤ n`）与返回契约 `dec-returns`（`n ≡ 0 → result ≡ none` 且 `0 < n → result ≡ some (n - 1)`）。`step` 的向上/向左移动直接调用 `dec`。
 
 ### 证明拒绝演示（改错 → 构建失败）
 
@@ -67,7 +80,7 @@ fn dec(n: usize) -> Option<usize>
 phase prove 16.3 s (rattle-prove exit 1)
 dec-overflow_sub-result known = grind_qf
   ... the goal fails, where it asks for `2 ≤ known.args.n`, at `known.args.n` = `1`
-dec-returns-clause-unnamed-2 known = grind_qf
+dec-returns known = grind_qf
   ... it asks for `Path ℕ (known.args.n - 2) (known.args.n - 1)`
 found 2 errors
 ```
@@ -94,7 +107,7 @@ printf 'w\nn\nawsddw\nn\nsaawsddddw\nn\ndwdwasasaw\nn\naawwssddddwwaaawwaasddaas
 ## 代码结构（`src/main.rt`，约 544 行）
 
 - `level_text()` / `level_count()`：5 个关卡文本（`#` 墙、`.` 目标、`$` 箱、`*` 箱在目标、`@` 玩家、`+` 玩家在目标）
-- `dec()`：`&contract + proofs/Lib.antt` 的带契约辅助函数
+- `dec()`：带 `specs.Decrements` 契约的辅助函数；`specs/Lib.antt` 定义规范，`proofs/Lib.antt` 给出两份证明
 - `Tile` / `Dir`：`#[derive(Clone, Copy)]` 枚举
 - `State`：`#[derive(Clone, Drop)]`，平铺 `Vec<Tile>` + `Vec<bool>`、玩家行列、步数/推动数；`parse()`、`index()`、`step()`、`is_wall()`、`has_box()`、`set_box()`、`try_move()`、`is_won()`、`render()`
 - `Game`：`#[derive(Drop)]`，关卡索引 + 当前 `State` + `Vec<State>` 撤销历史；`new()`/`reset()`/`load()`/`attempt()`/`undo()`

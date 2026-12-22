@@ -1530,7 +1530,7 @@ rattle-prove: the theorem step of app failed (exit 1)
 
 **限制提醒**：该移植只支持 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proof 检查对象是 MIR，backend/linker/runtime 仍是 trusted；927 秒 / 27–47 秒是本机实测耗时，不是官方性能数据，也不代表官方自举已完成。
 
-**配套小游戏项目（Sokoban，普通 Rattle）**：此外用同一套工具链新建了 `sokoban/` 工程（**普通 Rattle，非 Rust 方言**；`src/main.rt` + 手写证明 `proofs/Lib.antt` + 清单 `sokoban.crates`）：一个终端推箱子小游戏，5 个关卡、撤销/重开、上下关切换、方向键与控制键、彩色终端渲染。它使用线性类型、`#[derive(Drop)]`/`#[derive(Copy)]`、`#[unconfined]` 输出函数，以及 `.get()`/`wrapping_*` 来避免大部分证明义务；辅助函数 `dec(n: usize) -> Option<usize>` 带 `ensures` 契约（`n ≡ 0 → result ≡ None`、`n > 0 → result ≡ Some (n - 1)`），在 `proofs/Lib.antt` 中用 `grind_qf` 手写证明减法不下溢与两个分支的返回契约。实测 `--prove`：`phase prove 26.3 s`、`rattle-prove exit 0`、verdict 通过，构建 26.9 s；拒绝演示：把 `dec` 改成 `Some(n - 2)` 后 `phase prove 16.3 s`、`rattle-prove exit 1`，`grind_qf` 对 `dec-overflow_sub-result`（要求 `2 ≤ n`）与 `dec-returns-clause-unnamed-2`（要求 `n - 2 ≡ n - 1` 的路径）报错，`build.sh` exit 5 且不生成可执行文件。5 个关卡均用 BFS 求解器确认可解，并用脚本把 5 关解法经 stdin 喂入程序完整通关（第 1–5 关分别 1/6/10/10/28 步）。源码与说明见 `examples/09_sokoban/`。
+**配套小游戏项目（Sokoban，普通 Rattle）**：此外用同一套工具链新建了 `sokoban/` 工程（**普通 Rattle，非 Rust 方言**；`src/main.rt` + 命名规范 `specs/Lib.antt` + 手写证明 `proofs/Lib.antt` + 清单 `sokoban.crates`）：一个终端推箱子小游戏，5 个关卡、撤销/重开、上下关切换、方向键与控制键、彩色终端渲染。它使用线性类型、`#[derive(Drop)]`/`#[derive(Copy)]`、`#[unconfined]` 输出函数，以及 `.get()`/`wrapping_*` 来避免大部分证明义务；辅助函数 `dec(n: usize) -> Option<usize>` 的契约是 `ensures { specs.Decrements n result }`，`specs/Lib.antt` 用 AnTT 定义命名谓词 `Decrements n result = (n ≡ 0 → result ≡ none) × (0 < n → result ≡ some (n - 1))`，`proofs/Lib.antt` 用 `grind_qf` 手写证明减法不下溢（`dec-overflow_sub-result`）与返回契约（`dec-returns`）两个目标。实测 `--prove`：`phase prove 26.5 s`、`rattle-prove exit 0`、verdict 通过，构建 27.1 s；拒绝演示：把 `dec` 改成 `Some(n - 2)` 后 `phase prove 16.3 s`、`rattle-prove exit 1`，`grind_qf` 对 `dec-overflow_sub-result`（要求 `2 ≤ n`）与 `dec-returns`（要求 `n - 2 ≡ n - 1` 的路径）报错，`build.sh` exit 5 且不生成可执行文件。5 个关卡均用 BFS 求解器确认可解，并用脚本把 5 关解法经 stdin 喂入程序完整通关（第 1–5 关分别 1/6/10/10/28 步）。源码与说明见 `examples/09_sokoban/`。
 
 ---
 
@@ -1546,7 +1546,7 @@ rattle-prove: the theorem step of app failed (exit 1)
 | `examples/05_antt_bag/bag.antt` | AnTT 高阶归纳类型 `Bag` 示例 |
 | `examples/06_unsafe_operations/` | `tests/programs/operations` 的 unsafe 代码与分离逻辑证明 |
 | `examples/07_vec_at/vec_at.rt` | `Vec::at` 契约片段 |
-| [`examples/09_sokoban/`](examples/09_sokoban/) | 本报告配套原创**普通 Rattle** 小游戏：终端推箱子，5 关，带 `dec` 契约与 `proofs/Lib.antt` 手写证明，已实测 `--prove` 通过（26.3 s）、改错被拒（exit 5）并脚本通关 |
+| [`examples/09_sokoban/`](examples/09_sokoban/) | 本报告配套原创**普通 Rattle** 小游戏：终端推箱子，5 关，带 `specs/Lib.antt` 命名规范（`Decrements`）与 `proofs/Lib.antt` 手写证明，已实测 `--prove` 通过（26.5 s）、改错被拒（exit 5）并脚本通关 |
 | [`video-script-zh.md`](video-script-zh.md) | 15–18 分钟视频分镜/口播提示/代码演示清单/风险检查表 |
 
 > 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**官方自举已完成**（00:44 EXIT 0，冒烟与测试结果见附录 B）；录制逐项示例时以 `examples/README.md` 的实际运行输出为准。附录 B.5 的 macOS 社区移植版 proved 构建/拒绝演示已在另一台 Apple Silicon Mac 上实际跑通（须注明社区移植、证明对象为 MIR）。
