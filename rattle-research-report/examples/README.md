@@ -1,6 +1,6 @@
 # 视频与报告配套示例
 
-本目录收集报告第 2、4 章引用和视频可用的真实代码。所有文件来自 `anthropics/rattle` 仓库快照（2026-12-17 下载），或仓库文档中的示例；**没有凭空改写后声称已验证**。当前本机自举仍在进行（见报告附录 B），以下"验证状态"指来源仓库中的定位，而不是本机已跑通。另：报告附录 B.5 记录了一组在 Apple Silicon Mac 上用社区移植版（`punnerud/rattle-macos`）实测跑通的 proved 通过/拒绝演示（缓存后约 27–47 s），可作为视频替代画面，但须注明非官方、proof 检查 MIR、ARM64 后端 trusted。
+本目录收集报告第 2、4 章引用和视频可用的真实代码。`01`–`07` 来自 `anthropics/rattle` 仓库快照（2026-12-17 下载）或仓库文档中的示例；`09_sokoban/` 是本报告配套原创的 Rattle 小游戏；**没有凭空改写后声称已验证**。本机 Windows Docker 官方自举已成功（见报告附录 B）；另：报告附录 B.5 记录了一组在 Apple Silicon Mac 上用社区移植版（`punnerud/rattle-macos`）实测跑通的 proved 通过/拒绝演示（缓存后约 27–47 s），可作为视频替代画面，但须注明非官方、proof 检查 MIR、ARM64 后端 trusted。
 
 | 目录/文件 | 来源 | 性质 | 视频用途 | 验证状态 |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@
 | `05_antt_bag/bag.antt` | `antt/README.md` Example | AnTT 文档示例 | 展示 an TT 的 HIT（高阶归纳类型）：无序 `Bag` 与 `sum` 的路径构造 | 文档示例，未单独 `antt check` |
 | `06_unsafe_operations/` | `rattle/tests/programs/operations/` 的 `src/main.rt`、`proofs/Lib.antt` | 验证 unsafe 的完整测试程序 | 展示 `unsafe` 不是关闭验证，而是交给分离逻辑手写证明 | 仓库测试（BY_HAND 引用）；本机未跑 |
 | `07_vec_at/vec_at.rt` | 根 `README.md` 与 `tests/programs/vec/vec/src/lib.rt` 片段 | 片段 | 展示 `requires` 证明下标在界内、运行时无边界检查 | 仓库 README 引用；本机未跑 |
+| `09_sokoban/` | 本报告配套原创（Rattle Rust 方言，单文件 `src/main.rt`） | 完整可构建/可玩的终端推箱子：5 关、撤销/重开、上下关、方向键、彩色终端画面 | 视频可选彩蛋：用 Rattle 写一个可玩游戏，并用 `--prove` 拿到安全 verdict | 已在 macOS 社区移植版实测 `--prove` 通过（`phase prove 27.0 s`，verdict holds），5 关脚本通关；见该目录 `README.md` |
 
 ## 真实验证时怎么放进仓库
 
@@ -35,10 +36,15 @@
   rattle build --unproved --crate-name ... ...
   ```
   不建议把它当作"已验证"演示；完整说明见 `rattle/README.md` "Building without proofs"。
+- 方式 E（配套小游戏 `09_sokoban/`）：不在官方仓库里，用本报告的 macOS 社区移植版工具链构建（见该目录 `README.md` 与主报告附录 B.5）：
+  ```sh
+  bash rattle/tools/rattle-mac/build.sh sokoban.crates --prove -o sokoban
+  ./sokoban
+  ```
 
 ## 已知限制
 
-- 本机自举尚未完成时，以上命令未在本机实测；报告正文与视频脚本里请以实际日志/退出码为准；可先用附录 B.5 的 macOS 社区移植版演示替代。
+- 官方自举已完成（附录 B），方式 A–C 可在官方容器内按实际日志/退出码运行；`09_sokoban` 用 macOS 社区移植版实测（附录 B.5）。
 - `04_exprc_reference/assembler.rt` 依赖 `exprc` crate 的其他模块和 `specs/`；只贴片段用于讲解，不能单独编译。
 - `03_even_contract/even.rt`、`05_antt_bag/bag.antt`、`07_vec_at/vec_at.rt` 是文档片段，不是独立可构建 crate。
 - 本仓库是 research preview，不维护、不接受贡献、未做安全审计；不要用 `--unproved` 的结果作安全结论。

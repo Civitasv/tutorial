@@ -1530,6 +1530,8 @@ rattle-prove: the theorem step of app failed (exit 1)
 
 **限制提醒**：该移植只支持 arm64 macOS；proved 程序若调用 Rust/C 外部代码尚不能 `--prove`；proof 检查对象是 MIR，backend/linker/runtime 仍是 trusted；927 秒 / 27–47 秒是本机实测耗时，不是官方性能数据，也不代表官方自举已完成。
 
+**配套小游戏项目（Sokoban）**：此外用同一套工具链新建了 `sokoban/` 工程（Rattle Rust 方言，单文件 `src/main.rt`，清单 `sokoban.crates`）：一个终端推箱子小游戏，5 个关卡、撤销/重开、上下关切换、方向键与控制键、彩色终端渲染。实测 `--prove`：`phase prove 27.0 s`、`rattle-prove exit 0`、verdict 通过，构建 27.6 s；5 个关卡均用 BFS 求解器确认可解，并用脚本把 5 关解法经 stdin 喂入程序完整通关（第 1–5 关分别 1/6/10/10/28 步）。源码与说明见 `examples/09_sokoban/`。
+
 ---
 
 ## 附录 C：配套示例与视频讲稿
@@ -1544,6 +1546,7 @@ rattle-prove: the theorem step of app failed (exit 1)
 | `examples/05_antt_bag/bag.antt` | AnTT 高阶归纳类型 `Bag` 示例 |
 | `examples/06_unsafe_operations/` | `tests/programs/operations` 的 unsafe 代码与分离逻辑证明 |
 | `examples/07_vec_at/vec_at.rt` | `Vec::at` 契约片段 |
+| [`examples/09_sokoban/`](examples/09_sokoban/) | 本报告配套原创 Rattle（Rust 方言）小游戏：终端推箱子，5 关，已实测 `--prove` 通过（27.0 s）并脚本通关 |
 | [`video-script-zh.md`](video-script-zh.md) | 15–18 分钟视频分镜/口播提示/代码演示清单/风险检查表 |
 
 > 所有示例均标注"来源 + 验证状态"；`01`、`02`、`04`、`06` 来自仓库已有测试/示例（`01/02/06` 是完整测试 crate/程序，`04` 是示例片段），`03/05/07` 是官方文档片段。**官方自举已完成**（00:44 EXIT 0，冒烟与测试结果见附录 B）；录制逐项示例时以 `examples/README.md` 的实际运行输出为准。附录 B.5 的 macOS 社区移植版 proved 构建/拒绝演示已在另一台 Apple Silicon Mac 上实际跑通（须注明社区移植、证明对象为 MIR）。

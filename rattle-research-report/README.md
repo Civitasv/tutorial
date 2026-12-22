@@ -15,7 +15,7 @@ Anthropic 开源语言 **Rattle**（`anthropics/rattle`）的中文调研报告�
   - 补充章节（生态、局限、FAQ、开放问题、术语表）、结论与参考资料
 - [`video-script-zh.md`](./video-script-zh.md)：15–18 分钟视频分镜、逐段口播稿、演示命令与"事实核查红绿灯"
 - [`summary.html`](./summary.html)：一页速览（浏览器直接打开）
-- [`examples/`](./examples/)：8 组真实代码示例（Rust 方言分数程序、`max` 契约与证明、`Even` 不变量、`Vec::at`、exprc 溢出/循环证明、AnTT `Bag`、unsafe 分离逻辑证明等）；来源与验证状态见 [`examples/README.md`](./examples/README.md)
+- [`examples/`](./examples/)：9 组真实代码示例（Rust 方言分数程序、`max` 契约与证明、`Even` 不变量、`Vec::at`、exprc 溢出/循环证明、AnTT `Bag`、unsafe 分离逻辑证明等）；来源与验证状态见 [`examples/README.md`](./examples/README.md)。其中 [`09_sokoban/`](./examples/09_sokoban/) 是本报告配套原创的 Rattle（Rust 方言）推箱子小游戏，已在 macOS 社区移植版实测 `--prove` 通过并脚本通关
 
 ## 证据与状态说明
 

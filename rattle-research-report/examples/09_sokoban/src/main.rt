@@ -1,0 +1,420 @@
+//! Sokoban - a small terminal puzzle game written in Rattle (Rust dialect).
+//!
+//! Build (proved verdict):
+//!   rattle-mac sokoban.crates --prove -o sokoban
+//! Play:
+//!   ./sokoban
+//!
+//! Controls: w/a/s/d or arrow keys move, u undo, r restart, n/p next/previous
+//! level, h help, q quit.
+
+#![dialect(Rust)]
+
+use std::io;
+
+/// Five hand-made levels, verified solvable (solutions are in the README).
+const LEVELS: [&str; 5] = [
+"#########
+#       #
+#   .   #
+#   $   #
+#   @   #
+#       #
+#########",
+"#########
+#       #
+#  . .  #
+#  $ $  #
+#   @   #
+#       #
+#########",
+"#########
+#       #
+# . # . #
+# $ @ $ #
+#       #
+#########",
+"##########
+#        #
+#  ####  #
+#  #  #  #
+#  #..$  #
+#  # $   #
+#    @   #
+##########",
+"###########
+#         #
+#  . . .  #
+#  $ $ $  #
+#   ###   #
+#    @    #
+#         #
+###########",
+];
+
+// ANSI colors.
+const RESET: &str = "\x1b[0m";
+const WALL: &str = "\x1b[1;34m";
+const GOAL: &str = "\x1b[33m";
+const BOX: &str = "\x1b[1;33m";
+const BOX_DONE: &str = "\x1b[1;32m";
+const PLAYER: &str = "\x1b[1;36m";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tile {
+    Wall,
+    Floor,
+    Goal,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Dir {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+/// One level: static tiles, boxes, and the player.
+#[derive(Clone)]
+struct State {
+    grid: Vec<Vec<Tile>>,
+    boxes: Vec<Vec<bool>>,
+    player: (usize, usize),
+    rows: usize,
+    cols: usize,
+    moves: usize,
+    pushes: usize,
+}
+
+impl State {
+    /// Parse an ASCII level: '#' wall, '.' goal, '$' box, '*' box on goal,
+    /// '@' player, '+' player on goal, ' ' floor.
+    fn parse(level: &str) -> State {
+        let mut lines: Vec<&str> = Vec::new();
+        for line in level.lines() {
+            lines.push(line);
+        }
+        let rows = lines.len();
+        let mut cols = 0;
+        for line in &lines {
+            let n = line.chars().count();
+            if n > cols {
+                cols = n;
+            }
+        }
+        let mut grid: Vec<Vec<Tile>> = Vec::new();
+        let mut boxes: Vec<Vec<bool>> = Vec::new();
+        let mut player = (0usize, 0usize);
+        for (r, line) in lines.iter().enumerate() {
+            let bytes = line.as_bytes();
+            let mut grid_row: Vec<Tile> = Vec::new();
+            let mut box_row: Vec<bool> = Vec::new();
+            for c in 0..cols {
+                let ch = if c < bytes.len() { bytes[c] } else { b' ' };
+                let mut tile = Tile::Floor;
+                let mut has_box = false;
+                match ch {
+                    b'#' => tile = Tile::Wall,
+                    b'.' => tile = Tile::Goal,
+                    b'$' => has_box = true,
+                    b'*' => {
+                        tile = Tile::Goal;
+                        has_box = true;
+                    }
+                    b'@' => player = (r, c),
+                    b'+' => {
+                        tile = Tile::Goal;
+                        player = (r, c);
+                    }
+                    _ => {}
+                }
+                grid_row.push(tile);
+                box_row.push(has_box);
+            }
+            grid.push(grid_row);
+            boxes.push(box_row);
+        }
+        State { grid, boxes, player, rows, cols, moves: 0, pushes: 0 }
+    }
+
+    fn in_bounds(&self, r: isize, c: isize) -> bool {
+        r >= 0 && c >= 0 && (r as usize) < self.rows && (c as usize) < self.cols
+    }
+
+    /// Try to walk (and maybe push a box) in `dir`. Returns true if the player moved.
+    fn try_move(&mut self, dir: Dir) -> bool {
+        let (dr, dc): (isize, isize) = match dir {
+            Dir::Up => (-1, 0),
+            Dir::Down => (1, 0),
+            Dir::Left => (0, -1),
+            Dir::Right => (0, 1),
+        };
+        let (pr, pc) = self.player;
+        let nr = pr as isize + dr;
+        let nc = pc as isize + dc;
+        if !self.in_bounds(nr, nc) {
+            return false;
+        }
+        let nr = nr as usize;
+        let nc = nc as usize;
+        if self.grid[nr][nc] == Tile::Wall {
+            return false;
+        }
+        if self.boxes[nr][nc] {
+            let br = nr as isize + dr;
+            let bc = nc as isize + dc;
+            if !self.in_bounds(br, bc) {
+                return false;
+            }
+            let br = br as usize;
+            let bc = bc as usize;
+            if self.grid[br][bc] == Tile::Wall || self.boxes[br][bc] {
+                return false;
+            }
+            self.boxes[nr][nc] = false;
+            self.boxes[br][bc] = true;
+            self.pushes += 1;
+        }
+        self.player = (nr, nc);
+        self.moves += 1;
+        true
+    }
+
+    /// Every box stands on a goal.
+    fn is_won(&self) -> bool {
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                if self.boxes[r][c] && self.grid[r][c] != Tile::Goal {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// The board as colored text.
+    fn render(&self) -> String {
+        let mut out = String::new();
+        for r in 0..self.rows {
+            for c in 0..self.cols {
+                let goal = self.grid[r][c] == Tile::Goal;
+                if self.grid[r][c] == Tile::Wall {
+                    out.push_str(WALL);
+                    out.push('#');
+                    out.push_str(RESET);
+                } else if self.player == (r, c) {
+                    out.push_str(PLAYER);
+                    out.push(if goal { '+' } else { '@' });
+                    out.push_str(RESET);
+                } else if self.boxes[r][c] {
+                    out.push_str(if goal { BOX_DONE } else { BOX });
+                    out.push(if goal { '*' } else { '$' });
+                    out.push_str(RESET);
+                } else if goal {
+                    out.push_str(GOAL);
+                    out.push('.');
+                    out.push_str(RESET);
+                } else {
+                    out.push(' ');
+                }
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
+/// A level plus its undo history.
+struct Game {
+    level: usize,
+    state: State,
+    history: Vec<State>,
+}
+
+impl Game {
+    fn new(level: usize) -> Game {
+        Game { level, state: State::parse(LEVELS[level]), history: Vec::new() }
+    }
+
+    fn reset(&mut self) {
+        self.state = State::parse(LEVELS[self.level]);
+        self.history.clear();
+    }
+
+    fn load(&mut self, level: usize) {
+        self.level = level;
+        self.reset();
+    }
+
+    /// Move one step; returns true if the player actually moved.
+    fn attempt(&mut self, dir: Dir) -> bool {
+        if self.state.is_won() {
+            return false;
+        }
+        let snapshot = self.state.clone();
+        if self.state.try_move(dir) {
+            self.history.push(snapshot);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn undo(&mut self) -> bool {
+        if let Some(prev) = self.history.pop() {
+            self.state = prev;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+fn print_banner() {
+    println!();
+    println!("  ============================================");
+    println!("   Sokoban  -  a Rattle demo (Rust dialect)");
+    println!("  ============================================");
+    println!("  Push every box ($) onto a goal (.).");
+    println!("  A box on a goal shows as *; the player is @.");
+    println!("  Move: w/a/s/d or arrow keys   Undo: u   Restart: r");
+    println!("  Next/prev level: n/p          Help: h   Quit: q");
+    println!();
+}
+
+fn print_help() {
+    println!();
+    println!("  Controls:");
+    println!("    w a s d  or arrow up/down/left/right : move or push a box");
+    println!("    u : undo one move");
+    println!("    r : restart this level");
+    println!("    n : next level        p : previous level");
+    println!("    h : this help         q : quit");
+    println!();
+}
+
+fn show(game: &Game) {
+    println!();
+    println!("  Level {}/{}   moves {}   pushes {}", game.level + 1, LEVELS.len(), game.state.moves, game.state.pushes);
+    print!("{}", game.state.render());
+    if game.state.is_won() {
+        if game.level + 1 == LEVELS.len() {
+            println!("  *** You solved all {} levels! ***  [p] previous  [r] replay  [q] quit", LEVELS.len());
+        } else {
+            println!("  *** Level {} solved in {} moves! ***  [n] next  [r] retry  [u] undo  [q] quit", game.level + 1, game.state.moves);
+        }
+    }
+}
+
+fn do_move(game: &mut Game, dir: Dir) {
+    if game.state.is_won() {
+        println!();
+        println!("  (level already solved: n next, r retry, u undo, q quit)");
+        return;
+    }
+    if game.attempt(dir) {
+        show(game);
+    } else {
+        println!();
+        println!("  (blocked)");
+    }
+}
+
+fn run() -> u8 {
+    let mut game = Game::new(0);
+    print_banner();
+    show(&game);
+    let mut buf = [0u8; 64];
+    let mut esc = 0u8;
+    loop {
+        let n = match io::read(0, &mut buf) {
+            Ok(n) => n,
+            Err(_) => 0,
+        };
+        if n == 0 {
+            break;
+        }
+        let mut quit = false;
+        for i in 0..n {
+            let b = buf[i];
+            if esc > 0 {
+                if esc == 1 {
+                    if b == b'[' {
+                        esc = 2;
+                    } else {
+                        esc = 0;
+                    }
+                } else {
+                    esc = 0;
+                    match b {
+                        b'A' => do_move(&mut game, Dir::Up),
+                        b'B' => do_move(&mut game, Dir::Down),
+                        b'C' => do_move(&mut game, Dir::Right),
+                        b'D' => do_move(&mut game, Dir::Left),
+                        _ => {}
+                    }
+                }
+                continue;
+            }
+            match b {
+                b'w' | b'W' => do_move(&mut game, Dir::Up),
+                b's' | b'S' => do_move(&mut game, Dir::Down),
+                b'a' | b'A' => do_move(&mut game, Dir::Left),
+                b'd' | b'D' => do_move(&mut game, Dir::Right),
+                b'u' | b'U' => {
+                    if !game.undo() {
+                        println!();
+                        println!("  (nothing to undo)");
+                    }
+                    show(&game);
+                }
+                b'r' | b'R' => {
+                    game.reset();
+                    show(&game);
+                }
+                b'n' | b'N' => {
+                    if game.level + 1 < LEVELS.len() {
+                        let next = game.level + 1;
+                        game.load(next);
+                        show(&game);
+                    } else {
+                        println!();
+                        println!("  (already at the last level)");
+                    }
+                }
+                b'p' | b'P' => {
+                    if game.level > 0 {
+                        let prev = game.level - 1;
+                        game.load(prev);
+                        show(&game);
+                    } else {
+                        println!();
+                        println!("  (already at the first level)");
+                    }
+                }
+                b'h' | b'H' | b'?' => print_help(),
+                b'q' | b'Q' => quit = true,
+                0x1b => esc = 1,
+                b'\r' | b'\n' | b' ' | b'\t' => {}
+                _ => {
+                    println!();
+                    println!("  (unknown key; press h for help)");
+                }
+            }
+            if quit {
+                break;
+            }
+        }
+        if quit {
+            break;
+        }
+    }
+    println!();
+    println!("  Thanks for playing Sokoban in Rattle!");
+    0
+}
+
+fn main() -> u8 {
+    run()
+}
